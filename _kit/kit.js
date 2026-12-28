@@ -5,7 +5,7 @@
 
   const WWS = window.WWS;
   // 모든 페이지 스크립트의 첫머리가 같다: 공용 파일이 옛 캐시로 떴으면 이유를 남기고 멈춘다.
-  if (!WWS || !(WWS.version >= 2)) {
+  if (!WWS || !(WWS.version >= 3)) {
     console.error("공용 스크립트(shared.js)가 옛 버전입니다. 강제 새로고침(Cmd+Shift+R 또는 Ctrl+Shift+R)을 해 주세요.");
     return;
   }

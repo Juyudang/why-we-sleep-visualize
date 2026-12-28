@@ -8,7 +8,7 @@
   const WWS = window.WWS;
   // 공용 파일이 옛 캐시로 떴으면 여기서 멈춘다(모든 페이지 스크립트의 첫머리가 같다).
   // 그대로 가면 "undefined is not a function" 같은, 원인을 알 수 없는 오류가 난다.
-  if (!WWS || !(WWS.version >= 2)) {
+  if (!WWS || !(WWS.version >= 3)) {
     console.error("공용 스크립트(shared.js)가 옛 버전입니다. 강제 새로고침(Cmd+Shift+R 또는 Ctrl+Shift+R)을 해 주세요.");
     return;
   }
