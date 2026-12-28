@@ -583,6 +583,10 @@ a.site-menu__link:hover { background: var(--ink-4); color: var(--text-1); }
 .transport__icon { width: 10px; height: 12px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .transport[data-state="playing"] .transport__icon { clip-path: polygon(0 0, 35% 0, 35% 100%, 0 100%, 0 0, 65% 0, 100% 0, 100% 100%, 65% 100%, 65% 0); }
 .transport[data-state="ended"] .transport__icon { clip-path: polygon(0 0, 22% 0, 22% 42%, 100% 0, 100% 100%, 22% 58%, 22% 100%, 0 100%); }
+/* 반복 단추: 지름길 단추(.chip)의 생김새를 그대로 쓴다. 눌린 채 = 반복 켜짐 */
+.transport__loop { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; }
+.transport__loop-icon { flex: none; }
+.transport__loop[aria-pressed="false"] .transport__loop-icon { opacity: 0.6; }
 .transport__scrub { flex: 1 1 160px; min-width: 120px; }
 .transport__time { flex: none; min-width: 3.6em; font-size: var(--t-body); font-weight: 500; color: var(--text-1); text-align: right; white-space: nowrap; }
 /* 그래프 밑에 놓일 때: 그래프의 초점 고리와 닿지 않게 띄운다.

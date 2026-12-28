@@ -598,6 +598,7 @@
     const validRate = (value) => Number.isFinite(value) && value > 0;
     let time = from;
     let rate = validRate(options.rate) ? options.rate : 1;
+    let held = 0;   // 반복 재생이 끝에 머문 시간(초)
     const listeners = [];
     const emit = () => listeners.forEach((fn) => fn(api));
     const update = (next) => { time = clamp(next, from, to); if (options.onUpdate) options.onUpdate(time); };
@@ -605,7 +606,12 @@
     const ticker = loop((dt) => {
       let next = time + (dt * rate * span) / options.duration;
       if (next >= to) {
-        if (options.loop) next = from + ((next - from) % span);
+        if (options.loop && options.loopHold > 0) {
+          // 끝에서 잠깐 머문 뒤에 처음으로 돌아간다. 곧바로 돌아가면 마지막 장면(결과)을 볼 틈이 없다.
+          held += dt;
+          if (held < options.loopHold) { update(to); emit(); return; }
+          next = from;
+        } else if (options.loop) next = from + ((next - from) % span);
         else {
           update(to);
           ticker.stop();
@@ -614,6 +620,7 @@
           return;
         }
       }
+      held = 0;
       update(next);
       emit();
     });
@@ -624,7 +631,10 @@
       get playing() { return ticker.running; },
       get ended() { return !options.loop && time >= to; },
       get rate() { return rate; },
-      play() { if (time >= to) update(from); ticker.start(); emit(); },
+      get loop() { return Boolean(options.loop); },
+      // 반복을 켜고 끈다. 끝에 서 있을 때 켜면 '처음부터'가 '재생'으로 바뀐다(끝이 없어졌으므로).
+      setLoop(next) { options.loop = Boolean(next); emit(); },
+      play() { if (time >= to) update(from); held = 0; ticker.start(); emit(); },
       pause() { if (!ticker.running) return; ticker.stop(); emit(); },
       toggle() { if (ticker.running) api.pause(); else api.play(); },
       seek(next) { if (!Number.isFinite(next)) return; update(next); emit(); },
@@ -646,6 +656,7 @@
     const scrub = root.querySelector("[data-scrub]");
     const timeEl = root.querySelector("[data-time]");
     const rateEl = root.querySelector("[data-rate]");
+    const loopEl = root.querySelector("[data-loop]");
     const format = o.format || String;
     // 간격은 range()로 바꿀 수 있다(길이가 달라지는 재생).
     let step = o.step || (play.to - play.from) / transportSteps;
@@ -676,12 +687,15 @@
       });
     }
     if (rateEl) bindSegmented(rateEl, { onChange: (value) => play.setRate(Number(value)) });
+    // 반복 단추(있는 재생 막대에만): 눌린 채면 끝에 닿았을 때 처음부터 다시 흐른다.
+    if (loopEl) loopEl.addEventListener("click", () => play.setLoop(!play.loop));
 
     const paint = () => {
       const state = play.playing ? "playing" : play.ended ? "ended" : "paused";
       root.dataset.state = state;
       // 단추의 글자가 곧 누르면 일어날 일이다. 상태를 색이나 그림만으로 알리지 않는다.
       if (word) word.textContent = state === "playing" ? "일시정지" : state === "ended" ? "처음부터" : "재생";
+      if (loopEl) loopEl.setAttribute("aria-pressed", String(Boolean(play.loop)));
       const text = format(play.time);
       if (timeEl) timeEl.textContent = text;
       if (scrub) {

@@ -124,6 +124,9 @@
     single: { seconds: 14, nightSlowdown: 3, unit: 0.25 },
     week: { seconds: 20, nightSlowdown: 2, unit: 1 },
   };
+  // 재생은 기본으로 되풀이한다. 한 번 보고 멈추면 조절을 바꿀 때마다 재생을 다시 눌러야 하는데, 이 장면은
+  // 틀어 둔 채로 수면시간을 바꿔 가며 색이 달라지는 것을 보는 것이 본래 쓰임이다. 재생 막대의 '반복' 단추로 끈다.
+  const loopPlay = { byDefault: true, holdSeconds: 0.9 };   // holdSeconds: 끝(아침)에 머물렀다가 처음으로 돌아가는 시간
   const scrubBigSteps = 4;   // Shift+방향키 · PageUp/Down이 옮기는 칸 수
   const ghostHoldMs = 6000;  // 직전 곡선과 변화폭이 남아 있는 시간
 
@@ -919,6 +922,8 @@
   // ── 재생 ────────────────────────────────────────────────
   const tapeOptions = {
     from: 0, to: 1, duration: playTempo.single.seconds,
+    // 움직임 줄이기에서는 끝없이 도는 재생을 기본으로 켜지 않는다(단추로 켤 수는 있다).
+    loop: loopPlay.byDefault && !WWS.prefersReducedMotion(), loopHold: loopPlay.holdSeconds,
     onUpdate(at) {
       // 손으로 옮긴 시각은 꺾은선을 왕복시키지 않고 그대로 쓴다. 왕복하면 07:00이 06:59:59.99…가 되어
       // 기상 시각의 단계가 '각성'이 아니라 마지막 수면 단계로 읽힌다.
@@ -953,6 +958,8 @@
     get playing() { return tape.playing; },
     get ended() { return tape.ended; },
     get rate() { return tape.rate; },
+    get loop() { return tape.loop; },
+    setLoop(on) { tape.setLoop(on); },
     play,
     pause() { tape.pause(); },
     toggle() { if (tape.playing) tape.pause(); else play(); },
