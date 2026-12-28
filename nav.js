@@ -303,5 +303,5 @@ const visualizations = [
   // 페이지 스크립트가 번호·이웃 장면을 물어볼 수 있게 내놓는다.
   // el은 shared.js가 WWS.el로 다시 내놓는다. HTML 요소 만들기는 이 한 벌뿐이다.
   // version은 shared.js의 약속 번호와 함께 올린다.
-  window.WWSNav = { version: 3, visualizations, ready, current, hrefTo, el, numberFigures };
+  window.WWSNav = { version: 4, visualizations, ready, current, hrefTo, el, numberFigures };
 })();

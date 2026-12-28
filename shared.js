@@ -48,7 +48,7 @@
 
   // 공용 파일끼리, 그리고 페이지 스크립트와의 약속 번호. 호환이 깨지게 고칠 때마다 1씩 올리고,
   // 각 HTML의 ../styles.css?v= ../nav.js?v= ../shared.js?v= 도 같은 수로 바꾼다(옛 캐시가 새 HTML과 섞이지 않게).
-  const version = 3;
+  const version = 4;
 
   if (!global.WWSNav) throw new Error("shared.js는 nav.js 다음에 읽어야 합니다.");
   // HTML 요소 만들기는 nav.js의 것을 그대로 쓴다. 같은 함수가 두 벌이면 한쪽만 고쳐져 어긋난다.

@@ -4,7 +4,7 @@
   "use strict";
 
   const WWS = window.WWS;
-  if (!WWS || !(WWS.version >= 3)) {
+  if (!WWS || !(WWS.version >= 4)) {
     console.error("공용 스크립트(shared.js)가 옛 버전입니다. 강제 새로고침(Cmd+Shift+R 또는 Ctrl+Shift+R)을 해 주세요.");
     return;
   }
