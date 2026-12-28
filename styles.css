@@ -2472,11 +2472,16 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
 .tp-cloth { fill: var(--ink-0); fill-opacity: var(--tp-cloth, 0.14); stroke: var(--ink-0); stroke-opacity: 0.6; stroke-width: 2.5; }
 [data-outfit="fleece"] .tp-cloth { stroke-width: 5; stroke-dasharray: 1 4; stroke-linecap: round; stroke-opacity: 0.75; }
 .tp-cloth[hidden] { display: none; }
-/* 눕기 전과 누운 뒤는 다른 그림이다. 23시에 엇갈려 바뀐다 */
-.tp-person { transition: opacity 0.45s; }
-[data-stage="before"] .tp-person--lie, [data-stage="bed"] .tp-person--sit { opacity: 0; visibility: hidden; transition: opacity 0.45s, visibility 0s 0.45s; }
-[data-hands="out"] #tp-arm-under, [data-hands="in"] #tp-arm-over { display: none; }
-[data-stage="before"] [data-pose="lie"], [data-stage="bed"] [data-pose="sit"] { display: none; }
+/* 사람은 밤 내내 누워 있다. 취침 전에는 편 이불 위에 눈을 뜨고 누워 있고, 23시에 이불이 몸을 덮는다
+   (앉은 그림을 쓰던 때에는 자려는 것인지 잠이 안 와 앉아 있는 것인지 읽히지 않았다).
+   팔은 '지금 그림에서' 손발이 밖에 있는가(data-exposed)를 따른다. 취침 전에는 늘 밖이다 */
+[data-exposed="on"] #tp-arm-under, [data-exposed="off"] #tp-arm-over { display: none; }
+/* 이불이 몸 아래에서 몸 위로(또는 거꾸로) 자리를 바꾸는 순간을 짧게 풀어 준다.
+   이름이 다른 두 움직임인 까닭: 단계(data-stage)가 바뀔 때마다 움직임이 처음부터 다시 돌게 하려는 것이다 */
+[data-stage="bed"] .tp-duvet { animation: tp-duvet-cover 0.45s var(--ease) both; }
+[data-stage="before"] .tp-duvet { animation: tp-duvet-spread 0.45s var(--ease) both; }
+@keyframes tp-duvet-cover { from { opacity: 0; transform: translateY(8px); } }
+@keyframes tp-duvet-spread { from { opacity: 0; } }
 
 /* ── 장면: 이불. 반투명이라 아래 몸이 비친다. 침대 옆으로 늘어진 자락은 덜 비친다 ── */
 .tp-s-duvet-a { stop-color: var(--text-2); stop-opacity: var(--tp-see, 0.44); }
@@ -2517,8 +2522,8 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
 @keyframes tp-doze { 50% { transform: translateY(-4px); } }
 @keyframes tp-invite { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--moon) 70%, transparent); } 60% { box-shadow: 0 0 0 9px transparent; } }
 @media (prefers-reduced-motion: reduce) {
-  .tp-p-flake, .tp-fan__blades, .tp-air, .tp-wisp__a, .tp-wisp__b, .tp-wisp__c, .tp-chill, .tp-zz, .tp-pin--invite .pin__dot { animation: none !important; }
-  .tp-person, .tp-plumes > g { transition: none; }
+  .tp-p-flake, .tp-fan__blades, .tp-air, .tp-wisp__a, .tp-wisp__b, .tp-wisp__c, .tp-chill, .tp-zz, .tp-duvet, .tp-pin--invite .pin__dot { animation: none !important; }
+  .tp-plumes > g { transition: none; }
 }
 
 /* ── 장면 위의 글자: 이름표 · 전자온도계 ── */
