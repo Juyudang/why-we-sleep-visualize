@@ -1,399 +1,569 @@
 <!doctype html>
 <html lang="ko">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Why We Sleep Visual Notes</title>
-    <link rel="stylesheet" href="../styles.css" />
-  </head>
-  <body>
-    <main class="app-shell">
-      <section class="topbar" aria-labelledby="page-title">
-        <div>
-          <p class="eyebrow">Visual Note 06</p>
-          <h1 id="page-title">밤에는 선선하게</h1>
-        </div>
-        <div class="chapter-pill">Chapter 2: 카페인, 시차증, 멜라토닌</div>
-      </section>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>밤에는 선선하게 — Visual Notes</title>
+  <meta name="description" content="샤워, 방 온도, 선풍기와 에어컨을 바꿔가며 심부 온도가 1도 떨어지기까지를 재생해봅니다.">
+  <meta name="theme-color" content="">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+KR:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="../styles.css?v=2">
+</head>
+<body class="page">
+  <a class="skip-link" href="#stage">본문으로 건너뛰기</a>
+  <header data-site-header></header>
 
-      <section class="visual-stage" aria-labelledby="stage-title">
-        <div class="chart-header">
-          <div>
-            <h2 id="stage-title">심부 온도가 1도 떨어져야 잠이 옵니다</h2>
-            <p>
-              잠은 <b>몸이 식어야</b> 시작됩니다. 그래서 너무 더운 방보다 너무 추운 방에서 잠들기가 더 쉽습니다.
-              열은 주로 <b>손발</b>로 나갑니다. 밤에 이불 밖으로 발을 삐죽 내미는 건 버릇이 아니라
-              몸이 열을 버리는 방식입니다. 아래 사람은 열화상으로 그렸습니다.
-              <b>재생</b>을 누르면 취침 한 시간 전부터 새벽 4시까지가 지나갑니다.
-            </p>
-          </div>
-          <div class="legend" aria-label="그래프 범례">
-            <span><i class="swatch swatch-core"></i>심부 온도</span>
-            <span><i class="swatch swatch-ideal"></i>이상적인 조건</span>
-            <span><i class="swatch swatch-distal"></i>손발 피부</span>
-            <span><i class="swatch swatch-roomtemp"></i>방 온도</span>
-          </div>
+  <main class="scene-page tp" id="tp-root">
+    <section class="stage" id="stage" aria-label="밤에는 선선하게 시뮬레이션">
+      <header class="masthead">
+        <div class="masthead__name">
+          <p class="masthead__meta"><span class="num" data-viz-number>06</span><span class="masthead__chapter" data-viz-chapter>2장 · 카페인, 시차증, 멜라토닌</span></p>
+          <h1 class="masthead__title">밤에는 선선하게</h1>
         </div>
-
-        <div class="control-panel temp-controls" aria-label="시뮬레이션 조절">
-          <label>
-            <span>계절</span>
-            <select id="season">
-              <option value="spring" selected>봄·가을</option>
-              <option value="summer">한여름</option>
-              <option value="winter">한겨울</option>
-            </select>
-          </label>
-          <label>
-            <span>22시 방 온도 <b id="roomStartValue"></b></span>
-            <input id="roomStart" type="range" min="12" max="32" step="0.5" value="22" />
-          </label>
-          <label>
-            <span>냉방</span>
-            <select id="coolingMode">
-              <option value="none" selected>없음</option>
-              <option value="fan">선풍기</option>
-              <option value="ac">에어컨</option>
-            </select>
-          </label>
-          <label>
-            <span>에어컨 설정 <b id="acSetValue"></b></span>
-            <input id="acSet" type="range" min="18" max="28" step="0.5" value="24" />
-          </label>
-          <label>
-            <span>옷차림</span>
-            <select id="outfit">
-              <option value="bare">속옷 차림</option>
-              <option value="light" selected>반팔 반바지</option>
-              <option value="pajama">긴팔 잠옷</option>
-              <option value="fleece">기모 수면잠옷</option>
-            </select>
-          </label>
-          <label>
-            <span>이불</span>
-            <select id="bedding">
-              <option value="sheet">홑이불</option>
-              <option value="summer" selected>여름 이불</option>
-              <option value="winter">겨울 이불</option>
-            </select>
-          </label>
-          <label>
-            <span>자기 전 씻기</span>
-            <select id="shower">
-              <option value="none" selected>안 함</option>
-              <option value="cool">미지근한 샤워</option>
-              <option value="warm">따뜻한 샤워</option>
-              <option value="bath">따뜻한 목욕</option>
-            </select>
-          </label>
-          <label>
-            <span>씻는 시각 <b id="showerBeforeValue"></b></span>
-            <input id="showerBefore" type="range" min="0" max="120" step="10" value="60" />
-          </label>
-          <label class="toggle-card">
-            <span>이불 밖으로 손발 <b id="handsOutValue"></b></span>
-            <input id="handsOut" type="checkbox" checked />
-          </label>
-          <label>
-            <span>재생 속도 <b id="speedValue"></b></span>
-            <input id="speed" type="range" min="0.5" max="4" step="0.1" value="1" />
-          </label>
-          <div class="temp-actions">
-            <div class="drag-help">
-              장면 속 <em>이불</em>을 누르면 손발을 넣고 뺄 수 있습니다.
-              그래프 위를 끌면 그 시각으로 이동합니다.
-              <b id="statusValue"></b>
-            </div>
-            <div class="button-row">
-              <button id="playToggle" type="button">재생</button>
-              <button id="restart" type="button">처음부터</button>
-              <button id="reset" type="button">되돌리기</button>
-            </div>
-          </div>
+        <div class="masthead__say">
+          <p class="masthead__lede">잠은 <b>몸이 식어야</b> 시작됩니다. 그래서 너무 더운 방보다 너무 추운 방에서 잠들기가 더 쉽습니다. 열은 주로 <b>손발</b>로 나갑니다. 밤에 이불 밖으로 발을 삐죽 내미는 건 버릇이 아니라 몸이 열을 버리는 방식입니다.</p>
+          <p class="masthead__claim">심부 온도가 <b>1도</b> 떨어져야 잠이 옵니다</p>
         </div>
+      </header>
 
-        <div class="temp-stage">
-          <div class="bed-frame">
-            <!-- 방 그림은 움직이지 않는 배경이라 마크업으로 두고, JS는 data-* 속성과
-                 몸의 fill(열화상 색)만 바꾼다. 좌표는 viewBox 760×440 기준이다. -->
-            <svg
-              id="bedScene"
-              class="bed-scene"
-              viewBox="0 0 760 440"
-              role="group"
-              aria-label="옆에서 본 침실. 사람은 열화상으로 그렸고, 이불을 누르면 손발을 넣고 뺄 수 있습니다."
-              data-season="spring"
-              data-cooling="none"
-              data-exposed="on"
-              data-asleep="off"
-              data-stage="before"
-            >
+      <!-- 장면: 옆에서 본 침실. 사람은 열화상으로 그린다 -->
+      <div class="stage__view">
+        <figure class="scene tp-scene" id="tp-scene" aria-labelledby="tp-fig-scene">
+          <div class="scene__frame">
+            <svg id="tp-svg" viewBox="0 0 1000 440" role="img" aria-label="옆에서 본 침실. 사람은 열화상으로 그렸고, 이불을 누르면 손발을 넣고 뺄 수 있습니다." data-stage="before" data-hands="out" data-season="spring" data-cooling="none" data-bedding="summer" data-eyes="open">
               <defs>
-                <linearGradient id="wallTone" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#131924" />
-                  <stop offset="1" stop-color="#1d2532" />
-                </linearGradient>
-                <linearGradient id="skyTone" x1="0" y1="0" x2="0" y2="1">
-                  <stop class="sky-top" offset="0" />
-                  <stop class="sky-bottom" offset="1" />
-                </linearGradient>
-                <linearGradient id="coolStream" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#9fd8ff" stop-opacity="0.5" />
-                  <stop offset="1" stop-color="#9fd8ff" stop-opacity="0" />
-                </linearGradient>
-                <!-- 심부의 열이 몸통 안에서 번져 보이게 한다. 열화상의 뭉개진 느낌이 여기서 나온다 -->
-                <filter id="coreGlow" x="-40%" y="-80%" width="180%" height="260%">
-                  <feGaussianBlur stdDeviation="9" />
-                </filter>
-                <!-- 몸 전체에 얕게 건다. 부위를 도형으로 나눠 그렸다는 티(경계선)를 지우고
-                     실제 열화상처럼 온도가 이어져 보이게 하는 것이 목적이다 -->
-                <filter id="bodyBlur" x="-8%" y="-25%" width="116%" height="150%">
-                  <feGaussianBlur stdDeviation="2.6" />
-                </filter>
-                <clipPath id="windowGlass">
-                  <rect x="436" y="54" width="138" height="134" />
-                </clipPath>
+                <linearGradient id="tp-g-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="tp-s-wall-a"/><stop offset="1" class="tp-s-wall-b"/></linearGradient>
+                <linearGradient id="tp-g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="tp-s-sky-a"/><stop offset="1" class="tp-s-sky-b"/></linearGradient>
+                <linearGradient id="tp-g-duvet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="tp-s-duvet-a"/><stop offset="0.5" class="tp-s-duvet-a"/><stop offset="0.68" class="tp-s-duvet-b"/><stop offset="1" class="tp-s-duvet-b"/></linearGradient>
+                <radialGradient id="tp-g-moon" cx="0.5" cy="0.5" r="0.5"><stop offset="0" class="tp-s-halo-a"/><stop offset="1" class="tp-s-halo-b"/></radialGradient>
+                <filter id="tp-blur" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="11"/></filter>
+                <filter id="tp-blur-xl" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="20"/></filter>
+                <filter id="tp-blur-s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+                <clipPath id="tp-clip-window"><rect x="306" y="50" width="138" height="116" rx="2"/></clipPath>
+
+                <!-- 누운 사람: 하나로 이어진 실루엣(머리 · 몸 · 다리 · 발) -->
+                <path id="tp-lie-head" d="M283 262C283 244 296 230 314 229C321 229 326 230 330 231C332 228 335 224 338 224C341 224 341 228 340 231C342 232 345 231 347 232C349 233 348 235 350 236C353 236 355 238 355 240C358 242 359 246 356 249C354 252 350 253 348 257L348 284C338 294 318 298 304 292C290 286 283 276 283 262Z"/>
+                <path id="tp-lie-body" d="M346 254C356 252 366 248 376 240C390 226 408 216 428 216C452 216 470 224 494 228C516 231 536 232 556 236C584 241 610 243 634 245C646 244 656 245 666 249C692 256 720 262 746 267C752 263 757 256 762 249C767 241 773 231 782 227C789 224 797 228 797 235C797 241 793 245 792 251C791 259 793 266 795 274C798 286 795 300 778 300C742 300 700 299 660 299C600 299 540 300 470 299C430 299 396 300 374 297C360 294 350 290 346 284Z"/>
+                <path id="tp-lie-foot2" d="M758 262C765 256 771 248 776 241C781 233 787 224 796 221C803 219 810 223 810 230C810 236 806 240 805 246C804 254 806 261 808 269C811 281 808 296 794 299L764 299Z"/>
+                <path id="tp-lie-arm" d="M378 246C382 236 396 232 408 238C430 250 452 262 472 268C490 262 512 246 532 234C542 228 556 223 572 222C582 222 590 226 590 232C590 238 578 241 566 242C554 244 544 246 538 250C520 262 498 280 478 288C464 293 448 290 436 284C414 274 392 264 380 258C374 254 374 250 378 246Z"/>
+                <clipPath id="tp-clip-lie"><use href="#tp-lie-head"/><use href="#tp-lie-body"/><use href="#tp-lie-foot2"/></clipPath>
+                <clipPath id="tp-clip-lie-arm"><use href="#tp-lie-arm"/></clipPath>
+
+                <!-- 앉은 사람(눕기 전): 정면. 손은 무릎에, 발은 바닥에 -->
+                <circle id="tp-sit-head" cx="540" cy="84" r="30"/>
+                <path id="tp-sit-body" d="M529 108L529 121C514 127 499 130 488 138C482 146 484 160 488 176L494 236C492 256 488 276 486 290C485 300 487 308 490 314C493 332 497 352 501 372C494 380 492 392 496 398a3.2 3.2 0 0 0 6 1a3.2 3.2 0 0 0 6 0.6a3.4 3.4 0 0 0 6.4 0.2a3.6 3.6 0 0 0 6.8 -0.4a4.6 4.6 0 0 0 8.8 -1.4C532 390 530 380 524 372C527 352 531 330 535 312C537 306 539 302 540 300C541 302 543 306 545 312C549 330 553 352 556 372C550 380 548 390 550 398a4.6 4.6 0 0 0 8.8 1.4a3.6 3.6 0 0 0 6.8 0.4a3.4 3.4 0 0 0 6.4 -0.2a3.2 3.2 0 0 0 6 -0.6a3.2 3.2 0 0 0 6 -1C588 392 586 380 579 372C583 352 587 332 590 314C593 308 595 300 594 290C592 276 588 256 586 236L592 176C596 160 598 146 592 138C581 130 566 127 551 121L551 108Z"/>
+                <path id="tp-sit-arm" d="M500 132C486 132 476 142 474 158C470 184 466 206 468 226C470 244 478 258 486 270C489 280 492 290 497 297a3.4 3.4 0 0 0 6.5 -0.6a3.4 3.4 0 0 0 6.5 -0.9a3.4 3.4 0 0 0 6.5 -1.2a3.4 3.4 0 0 0 6.2 -2C527 288 528 281 523 275C514 262 498 246 492 228C490 206 494 180 498 160C500 150 502 140 500 132Z"/>
+                <clipPath id="tp-clip-sit"><use href="#tp-sit-head"/><use href="#tp-sit-body"/></clipPath>
+                <clipPath id="tp-clip-sit-arm"><use href="#tp-sit-arm"/></clipPath>
+
+                <!-- 누운 사람의 팔: 손발을 넣으면 이불 아래에, 내놓으면 이불 위에 같은 그림을 놓는다 -->
+                <g id="tp-lie-arm-g">
+                  <use class="tp-rim" href="#tp-lie-arm"/>
+                  <g clip-path="url(#tp-clip-lie-arm)">
+                    <rect data-part="arm" x="370" y="216" width="226" height="80"/>
+                    <g filter="url(#tp-blur-s)">
+                      <ellipse data-part="arm" cx="424" cy="258" rx="50" ry="22" transform="rotate(24 424 258)"/>
+                      <ellipse data-part="forearm" cx="504" cy="262" rx="36" ry="20" transform="rotate(-30 504 262)"/>
+                      <ellipse data-part="hand" cx="566" cy="232" rx="28" ry="15"/>
+                    </g>
+                    <rect class="tp-cloth" data-cloth="lie-sleeve" x="370" y="216" width="56" height="80"/>
+                  </g>
+                  <path class="tp-l-contour" d="M573 228L587 229M572 233L588 234M569 238L582 239"/>
+                </g>
+
+                <!-- 아지랑이 한 묶음: 손이나 발 위로 오르는 세 가닥 -->
+                <g id="tp-wisp">
+                  <path class="tp-wisp__a" d="M-9 0C-15 -12 -3 -20 -9 -32C-15 -44 -3 -52 -9 -64"/>
+                  <path class="tp-wisp__b" d="M2 -4C-4 -16 8 -26 2 -38C-4 -50 8 -60 2 -74"/>
+                  <path class="tp-wisp__c" d="M13 0C7 -12 19 -20 13 -32C7 -44 19 -52 13 -62"/>
+                </g>
               </defs>
 
               <!-- 방 -->
-              <rect x="0" y="0" width="760" height="338" fill="url(#wallTone)" />
-              <rect x="0" y="338" width="760" height="102" fill="#0d121a" />
-              <rect x="0" y="334" width="760" height="5" fill="#28313f" />
+              <rect class="tp-p-wall" x="0" y="0" width="1000" height="392" fill="url(#tp-g-wall)"/>
+              <rect class="tp-p-floor" x="0" y="392" width="1000" height="48"/>
+              <line class="tp-l-base" x1="0" y1="392" x2="1000" y2="392"/>
 
-              <!-- 창문. 계절은 하늘색과 창밖 장식으로만 드러낸다 -->
-              <g class="window">
-                <rect x="428" y="46" width="154" height="150" fill="#080d18" stroke="#3b4756" stroke-width="8" />
-                <g clip-path="url(#windowGlass)">
-                  <rect x="436" y="54" width="138" height="134" fill="url(#skyTone)" />
-                  <circle cx="470" cy="86" r="14" fill="#f4f0dd" opacity="0.85" />
-                  <g class="season-stars">
-                    <circle cx="520" cy="72" r="2" fill="#e8eeff" />
-                    <circle cx="548" cy="98" r="1.6" fill="#e8eeff" />
-                    <circle cx="500" cy="118" r="1.8" fill="#e8eeff" />
+              <!-- 창문: 계절이 창밖에 보인다 -->
+              <g id="tp-window">
+                <rect class="tp-p-frame" x="298" y="42" width="154" height="132" rx="3"/>
+                <rect x="306" y="50" width="138" height="116" rx="2" fill="url(#tp-g-sky)"/>
+                <g clip-path="url(#tp-clip-window)">
+                  <circle cx="412" cy="84" r="30" fill="url(#tp-g-moon)"/>
+                  <circle class="tp-p-moon" cx="412" cy="84" r="11"/>
+                  <g class="tp-stars"><circle cx="330" cy="70" r="1.3"/><circle cx="352" cy="96" r="1"/><circle cx="376" cy="62" r="1.1"/><circle cx="434" cy="124" r="1"/><circle cx="322" cy="118" r="1"/></g>
+                  <!-- 봄·가을: 잎이 듬성한 가지 -->
+                  <g class="tp-out tp-out--spring">
+                    <path class="tp-l-branch" d="M300 160C326 150 344 134 362 108M338 138C350 138 360 132 370 124M324 148C326 136 332 126 342 116"/>
+                    <g class="tp-p-leaf"><ellipse cx="364" cy="104" rx="6" ry="3.4" transform="rotate(-50 364 104)"/><ellipse cx="373" cy="121" rx="6" ry="3.4" transform="rotate(-20 373 121)"/><ellipse cx="344" cy="112" rx="6" ry="3.4" transform="rotate(-56 344 112)"/><ellipse cx="352" cy="134" rx="5.4" ry="3" transform="rotate(-8 352 134)"/><ellipse cx="330" cy="130" rx="5.4" ry="3" transform="rotate(-70 330 130)"/></g>
                   </g>
-                  <g class="season-snow">
-                    <circle cx="452" cy="120" r="3" fill="#dfe9f5" />
-                    <circle cx="492" cy="150" r="2.6" fill="#dfe9f5" />
-                    <circle cx="536" cy="128" r="3" fill="#dfe9f5" />
-                    <circle cx="562" cy="166" r="2.4" fill="#dfe9f5" />
-                    <circle cx="470" cy="176" r="2.6" fill="#dfe9f5" />
+                  <!-- 한여름: 무성한 잎과 후텁지근한 공기 -->
+                  <g class="tp-out tp-out--summer">
+                    <rect class="tp-p-haze" x="306" y="110" width="138" height="56"/>
+                    <path class="tp-p-bush" d="M300 170C300 140 316 122 336 126C344 108 370 106 380 124C398 118 414 132 414 148C430 146 444 158 446 170Z"/>
+                    <path class="tp-l-branch" d="M330 166C334 150 342 140 352 132M372 166C372 152 378 144 388 138"/>
                   </g>
-                  <path class="season-tree" d="M 436 188 L 452 140 L 468 188 Z M 490 188 L 508 132 L 526 188 Z" fill="#101c1a" />
+                  <!-- 한겨울: 앙상한 가지와 눈 -->
+                  <g class="tp-out tp-out--winter">
+                    <path class="tp-l-branch" d="M300 158C324 150 342 136 358 112M336 138C348 138 356 132 366 122M322 148C324 138 330 128 338 120M348 126C348 116 352 108 358 100"/>
+                    <path class="tp-p-snow" d="M306 166L306 158C324 152 344 156 362 154C388 150 420 156 444 152L444 166Z"/>
+                    <g class="tp-p-flake"><circle cx="326" cy="66" r="1.8"/><circle cx="350" cy="88" r="1.5"/><circle cx="378" cy="72" r="1.8"/><circle cx="396" cy="116" r="1.5"/><circle cx="428" cy="100" r="1.8"/><circle cx="338" cy="110" r="1.4"/><circle cx="420" cy="136" r="1.5"/><circle cx="366" cy="132" r="1.6"/></g>
+                  </g>
                 </g>
-                <path d="M 505 46 L 505 196 M 428 121 L 582 121" stroke="#3b4756" stroke-width="6" />
+                <path class="tp-l-mullion" d="M375 50V166M306 108H444"/>
+                <rect class="tp-p-sill" x="292" y="172" width="166" height="7" rx="2"/>
               </g>
 
-              <!-- 벽걸이 에어컨. 냉방을 에어컨으로 두면 나타난다 -->
-              <g class="device device-ac">
-                <path d="M 700 92 L 640 200 L 600 200 L 676 92 Z" fill="url(#coolStream)" />
-                <rect x="600" y="30" width="146" height="54" rx="10" fill="#e6ebf1" />
-                <rect x="600" y="66" width="146" height="12" rx="4" fill="#b9c3cd" />
-                <rect x="612" y="70" width="122" height="5" rx="2" fill="#8f9aa6" />
-                <circle cx="732" cy="42" r="3.5" fill="#63c98a" />
+              <!-- 에어컨: 방 자체를 설정 온도로 끌고 간다 -->
+              <g id="tp-ac">
+                <rect class="tp-p-ac" x="802" y="44" width="154" height="42" rx="7"/>
+                <path class="tp-l-ac" d="M814 74H944"/>
+                <rect class="tp-p-acvent" x="814" y="78" width="130" height="4" rx="2"/>
+                <circle class="tp-p-led" cx="934" cy="58" r="3"/>
+                <g class="tp-air tp-air--ac">
+                  <path d="M826 96C820 118 806 138 786 156"/>
+                  <path d="M860 96C852 124 834 150 808 172"/>
+                  <path d="M894 96C886 130 864 160 834 186"/>
+                </g>
               </g>
 
-              <!-- 선풍기. 날개는 CSS에서 돌린다 -->
-              <g class="device device-fan">
-                <rect x="682" y="352" width="12" height="44" fill="#8a94a1" />
-                <ellipse cx="688" cy="398" rx="34" ry="8" fill="#6c7784" />
-                <circle cx="688" cy="330" r="40" fill="#141b25" stroke="#8a94a1" stroke-width="4" />
-                <g class="fan-blades">
-                  <path d="M 688 330 L 676 296 Q 700 292 704 314 Z" fill="#aab4c0" />
-                  <path d="M 688 330 L 718 348 Q 704 368 686 356 Z" fill="#aab4c0" />
-                  <path d="M 688 330 L 658 348 Q 672 368 690 356 Z" fill="#aab4c0" />
+              <!-- 선풍기: 방은 못 식히고 사람만 식힌다 -->
+              <g id="tp-fan">
+                <ellipse class="tp-p-fanbase" cx="908" cy="394" rx="34" ry="7"/>
+                <rect class="tp-p-fanpole" x="904" y="262" width="8" height="130" rx="3"/>
+                <circle class="tp-p-fanhub" cx="908" cy="232" r="38"/>
+                <g class="tp-fan__blades">
+                  <path d="M908 232C900 214 902 198 914 196C926 198 922 218 908 232Z"/>
+                  <path d="M908 232C927 234 940 244 935 255C926 263 912 248 908 232Z"/>
+                  <path d="M908 232C896 247 882 252 875 242C873 230 891 226 908 232Z"/>
                 </g>
-                <circle cx="688" cy="330" r="7" fill="#d5dce4" />
+                <circle class="tp-l-cage" cx="908" cy="232" r="38"/>
+                <circle class="tp-l-cage" cx="908" cy="232" r="24"/>
+                <circle class="tp-p-fancap" cx="908" cy="232" r="6"/>
+                <g class="tp-air tp-air--fan">
+                  <path d="M862 214C842 208 822 214 802 208"/>
+                  <path d="M860 234C836 228 816 236 792 230"/>
+                  <path d="M862 254C842 250 824 256 806 252"/>
+                </g>
+              </g>
+
+              <!-- 협탁. 전자온도계는 글자가 줄어들지 않게 SVG 밖(HTML)에 얹는다 -->
+              <g id="tp-stand">
+                <rect class="tp-p-stand" x="56" y="308" width="142" height="84"/>
+                <rect class="tp-p-standtop" x="48" y="300" width="158" height="9" rx="2"/>
+                <path class="tp-l-stand" d="M68 346H186"/>
+                <circle class="tp-p-knob" cx="127" cy="328" r="3"/>
+                <circle class="tp-p-knob" cx="127" cy="368" r="3"/>
               </g>
 
               <!-- 침대 -->
-              <rect x="132" y="196" width="26" height="150" rx="6" fill="#2b3543" />
-              <rect x="140" y="300" width="566" height="46" rx="6" fill="#222b38" />
-              <rect x="150" y="262" width="556" height="44" rx="10" fill="#38434f" />
-              <rect x="150" y="262" width="556" height="9" rx="4" fill="#44505e" />
-              <rect x="164" y="346" width="14" height="24" fill="#1a212c" />
-              <rect x="666" y="346" width="14" height="24" fill="#1a212c" />
-              <rect x="166" y="238" width="98" height="32" rx="15" fill="#4b5768" />
-
-              <!-- 사람. 아래 도형들의 fill은 JS가 온도에 따라 매 프레임 바꾼다.
-                   그리는 순서가 곧 앞뒤라, 다리 → 몸통 → 팔 → 머리 순으로 쌓는다 -->
-              <g class="body" filter="url(#bodyBlur)">
-                <rect id="partShin" x="570" y="234" width="92" height="36" rx="14" />
-                <rect id="partThigh" x="462" y="228" width="118" height="44" rx="16" />
-                <!-- 누우면 발끝이 위를 향한다. 이불 밖으로 내놓았을 때 발인 줄 알아보게 세워 둔다 -->
-                <path id="partFoot" d="M 646 270 L 646 232 Q 646 212 664 209 L 678 207 Q 692 208 692 226 L 692 270 Z" />
-                <rect id="partHip" x="404" y="222" width="70" height="50" rx="18" />
-                <rect id="partTorso" x="248" y="218" width="170" height="54" rx="20" />
-                <ellipse id="partCore" cx="332" cy="244" rx="58" ry="15" filter="url(#coreGlow)" />
-                <g class="limb-in">
-                  <rect id="partArm" x="268" y="256" width="128" height="24" rx="12" />
-                  <rect id="partForearm" x="388" y="258" width="64" height="22" rx="11" />
-                  <ellipse id="partHandIn" cx="462" cy="269" rx="18" ry="13" />
-                </g>
-                <rect id="partNeck" x="232" y="232" width="26" height="28" rx="9" />
-                <circle id="partHead" cx="212" cy="243" r="28" />
+              <g id="tp-bed">
+                <rect class="tp-p-headboard" x="224" y="190" width="20" height="182" rx="6"/>
+                <rect class="tp-p-bedleg" x="250" y="366" width="12" height="26"/>
+                <rect class="tp-p-bedleg" x="816" y="366" width="12" height="26"/>
+                <rect class="tp-p-bedbase" x="236" y="336" width="604" height="32" rx="4"/>
+                <rect class="tp-p-mattress" x="240" y="300" width="596" height="40" rx="9"/>
+                <path class="tp-l-mattress" d="M250 320H826"/>
+                <path class="tp-p-pillow" d="M256 302C246 284 256 266 282 265L356 267C380 269 390 288 380 302Z"/>
               </g>
-              <!-- 눈은 흐림 밖에 둔다. 같이 뭉개면 떴는지 감았는지가 안 보인다 -->
-              <circle class="eye-open" cx="196" cy="236" r="3" fill="#141822" />
-              <path class="eye-shut" d="M 190 236 q 6 4 12 0" fill="none" stroke="#141822" stroke-width="2.5" stroke-linecap="round" />
 
-              <!-- 이불. 몸 위에 반투명으로 덮여, 열화상이 비쳐 보인다 -->
-              <g class="blanket">
-                <!-- 발까지 덮는 이불은 세워진 발 위로 부풀어 오른다 -->
-                <path
-                  class="blanket-cloth blanket-full"
-                  d="M 284 254 Q 292 232 322 230 L 618 230 Q 646 226 656 204 L 682 198 Q 708 200 708 238 L 708 302 L 284 302 Z"
-                />
-                <path
-                  class="blanket-cloth blanket-short"
-                  d="M 284 254 Q 292 232 322 230 L 610 230 Q 630 234 626 258 L 622 302 L 284 302 Z"
-                />
-                <!-- 아직 안 덮은 이불. 발치에 개켜 둔다. 몸 위로 올라오면 발을 가려 버린다 -->
-                <g class="blanket-folded">
-                  <rect x="594" y="284" width="116" height="46" rx="8" fill="#4d5a6d" />
-                  <path d="M 594 299 L 710 299 M 594 314 L 710 314" stroke="#3d4858" stroke-width="3" />
+              <!-- 누운 사람: 몸 → (이불 속 팔) → 이불 → (이불 위 팔) 순으로 겹친다 -->
+              <g id="tp-lie" class="tp-person tp-person--lie">
+                <g class="tp-glow" filter="url(#tp-blur-xl)">
+                  <ellipse data-part="head" cx="318" cy="260" rx="34" ry="30"/>
+                  <ellipse data-part="torso" cx="440" cy="258" rx="80" ry="34"/>
+                  <ellipse data-part="thigh" cx="620" cy="272" rx="80" ry="22"/>
+                  <ellipse data-part="foot" cx="778" cy="262" rx="20" ry="34"/>
+                </g>
+                <g class="tp-rim"><use href="#tp-lie-foot2"/><use href="#tp-lie-head"/><use href="#tp-lie-body"/></g>
+                <g clip-path="url(#tp-clip-lie)">
+                  <rect data-part="torso" x="276" y="206" width="540" height="100"/>
+                  <g filter="url(#tp-blur)">
+                    <ellipse data-part="shin" cx="702" cy="282" rx="46" ry="24"/>
+                    <ellipse data-part="thigh" cx="612" cy="272" rx="46" ry="32"/>
+                    <ellipse data-part="hip" cx="538" cy="268" rx="46" ry="38"/>
+                    <ellipse data-part="torso" cx="424" cy="258" rx="60" ry="48"/>
+                    <ellipse data-part="neck" cx="360" cy="268" rx="18" ry="22"/>
+                    <ellipse data-part="head" cx="318" cy="258" rx="40" ry="40"/>
+                    <ellipse data-part="core" cx="440" cy="262" rx="38" ry="16"/>
+                  </g>
+                  <g filter="url(#tp-blur-s)">
+                    <ellipse data-part="foot" cx="784" cy="258" rx="28" ry="42"/>
+                  </g>
+                  <path class="tp-p-hair" d="M300 233C290 238 283 249 283 262C283 276 290 286 304 292C310 295 318 296 326 295C312 286 304 272 304 256C304 247 304 240 300 233Z"/>
+                  <rect class="tp-cloth" data-cloth="lie-top" x="366" y="206" width="180" height="100"/>
+                  <rect class="tp-cloth" data-cloth="lie-bottom" x="528" y="206" width="94" height="100"/>
+                </g>
+                <path class="tp-l-contour" d="M786 229C788 232 789 235 788 238M660 248C666 254 668 262 666 268M316 258C310 259 310 270 318 270"/>
+                <g class="tp-face">
+                  <path class="tp-eye tp-eye--closed" d="M315 240Q321 245 328 240"/>
+                  <circle class="tp-eye tp-eye--open" cx="322" cy="241" r="2.7"/>
                 </g>
               </g>
+              <use id="tp-arm-under" class="tp-person tp-person--lie" href="#tp-lie-arm-g"/>
+              <g id="tp-duvet" class="tp-duvet">
+                <path class="tp-duvet__body" id="tp-duvet-body" fill="url(#tp-g-duvet)" d=""/>
+                <path class="tp-duvet__cuff" id="tp-duvet-cuff" d=""/>
+                <path class="tp-l-duvet" id="tp-duvet-stitch" d=""/>
+                <path class="tp-duvet__edge" id="tp-duvet-edge" d=""/>
+              </g>
+              <use id="tp-arm-over" class="tp-person tp-person--lie" href="#tp-lie-arm-g"/>
 
-              <!-- 이불 밖으로 꺼낸 팔. 이불보다 뒤에 있어야 위에 얹혀 보인다 -->
-              <g class="limb-out" filter="url(#bodyBlur)">
-                <rect id="partArmOut" x="266" y="216" width="24" height="54" rx="12" transform="rotate(-24 278 243)" />
-                <rect id="partForearmOut" x="292" y="208" width="76" height="22" rx="11" transform="rotate(-10 330 219)" />
-                <ellipse id="partHandOut" cx="382" cy="206" rx="19" ry="14" />
+              <!-- 앉은 사람(눕기 전): 침대 가장자리에 걸터앉아 있어 이불보다 앞에 온다 -->
+              <g id="tp-sit" class="tp-person tp-person--sit">
+                <g class="tp-glow" filter="url(#tp-blur-xl)"><ellipse data-part="head" cx="540" cy="84" rx="30" ry="30"/><ellipse data-part="torso" cx="540" cy="200" rx="56" ry="80"/><ellipse data-part="shin" cx="540" cy="350" rx="50" ry="40"/></g>
+                <g class="tp-rim"><use href="#tp-sit-head"/><use href="#tp-sit-body"/></g>
+                <g clip-path="url(#tp-clip-sit)">
+                  <rect data-part="torso" x="460" y="40" width="160" height="380"/>
+                  <g filter="url(#tp-blur)">
+                    <ellipse data-part="hip" cx="540" cy="276" rx="60" ry="26"/>
+                    <ellipse data-part="torso" cx="540" cy="190" rx="56" ry="66"/>
+                    <ellipse data-part="thigh" cx="512" cy="300" rx="26" ry="16"/>
+                    <ellipse data-part="thigh" cx="568" cy="300" rx="26" ry="16"/>
+                    <ellipse data-part="shin" cx="512" cy="342" rx="22" ry="32"/>
+                    <ellipse data-part="shin" cx="568" cy="342" rx="22" ry="32"/>
+                    <ellipse data-part="neck" cx="540" cy="118" rx="18" ry="14"/>
+                    <ellipse data-part="head" cx="540" cy="82" rx="36" ry="34"/>
+                    <ellipse data-part="core" cx="540" cy="188" rx="20" ry="40"/>
+                  </g>
+                  <g filter="url(#tp-blur-s)">
+                    <ellipse data-part="foot" cx="512" cy="392" rx="22" ry="15"/>
+                    <ellipse data-part="foot" cx="568" cy="392" rx="22" ry="15"/>
+                  </g>
+                  <path class="tp-p-hair" d="M508 84C506 60 520 50 540 50C560 50 574 60 572 84C566 72 556 66 540 66C524 66 514 72 508 84Z"/>
+                  <rect class="tp-cloth" data-cloth="sit-top" x="460" y="121" width="160" height="150"/>
+                  <rect class="tp-cloth" data-cloth="sit-bottom" x="460" y="262" width="160" height="36"/>
+                </g>
+                <path class="tp-l-contour" d="M540 300C539 304 536 310 534 318M540 300C541 304 544 310 546 318M501 372C508 376 517 376 524 372M556 372C563 376 572 376 579 372M502 399V394M508 399.6V394M514.4 399.8V394M521.2 399.4V393M558.8 399.4V393M565.6 399.8V394M572 399.6V394M578 399V394M529 122C534 127 546 127 551 122"/>
+                <g class="tp-face"><circle cx="529" cy="86" r="2.7"/><circle cx="551" cy="86" r="2.7"/></g>
+                <g id="tp-sit-arm-l">
+                  <use class="tp-rim" href="#tp-sit-arm"/>
+                  <g clip-path="url(#tp-clip-sit-arm)">
+                    <rect data-part="arm" x="460" y="126" width="70" height="176"/>
+                    <g filter="url(#tp-blur-s)">
+                      <ellipse data-part="arm" cx="484" cy="176" rx="20" ry="46"/>
+                      <ellipse data-part="forearm" cx="484" cy="250" rx="20" ry="32" transform="rotate(-22 484 250)"/>
+                      <ellipse data-part="hand" cx="510" cy="288" rx="15" ry="13"/>
+                    </g>
+                    <rect class="tp-cloth" data-cloth="sit-sleeve" x="460" y="126" width="70" height="62"/>
+                  </g>
+                  <path class="tp-l-contour" d="M503.5 296L501.5 287M510 295L508.5 285.5M516.5 294L515.5 285"/>
+                </g>
+                <use href="#tp-sit-arm-l" transform="translate(1080 0) scale(-1 1)"/>
               </g>
 
-              <!-- 손발에서 빠져나가는 열. 세기는 JS가 opacity로 준다 -->
-              <g id="heatHand" class="heat-plume" opacity="0">
-                <path d="M 366 188 c 7 -14 -7 -22 0 -36 c 7 -14 -7 -22 0 -36" />
-                <path d="M 384 190 c 7 -14 -7 -22 0 -36 c 7 -14 -7 -22 0 -36" />
-                <path d="M 400 194 c 7 -14 -7 -22 0 -36" />
+              <!-- 손발에서 빠져나가는 열: 빠져나가는 만큼만 오른다 -->
+              <g id="tp-plumes" class="tp-plumes">
+                <g data-plume="hand" data-pose="lie"><g transform="translate(566 216)"><use href="#tp-wisp"/></g></g>
+                <g data-plume="foot" data-pose="lie"><g transform="translate(790 214)"><use href="#tp-wisp"/></g></g>
+                <g data-plume="hand" data-pose="sit"><g transform="translate(462 262)"><use href="#tp-wisp"/></g><g transform="translate(618 262)"><use href="#tp-wisp"/></g></g>
+                <g data-plume="foot" data-pose="sit"><g transform="translate(474 380)"><use href="#tp-wisp"/></g><g transform="translate(606 380)"><use href="#tp-wisp"/></g></g>
               </g>
-              <g id="heatFoot" class="heat-plume" opacity="0">
-                <path d="M 652 196 c 7 -14 -7 -22 0 -36 c 7 -14 -7 -22 0 -36" />
-                <path d="M 670 198 c 7 -14 -7 -22 0 -36 c 7 -14 -7 -22 0 -36" />
-                <path d="M 688 202 c 7 -14 -7 -22 0 -36" />
+              <!-- 씻은 뒤의 김, 더울 때의 땀, 시릴 때의 떨림, 잠든 표시 -->
+              <g id="tp-steam" class="tp-steam"><use href="#tp-wisp" data-pose="sit" x="540" y="46"/><use href="#tp-wisp" data-pose="lie" x="318" y="216"/></g>
+              <g id="tp-sweat" class="tp-sweat">
+                <g data-pose="lie"><path d="M300 226c-3 5-3 8 0 9 3-1 3-4 0-9z"/><path d="M366 226c-3 5-3 8 0 9 3-1 3-4 0-9z"/><path d="M404 208c-3 5-3 8 0 9 3-1 3-4 0-9z"/></g>
+                <g data-pose="sit"><path d="M500 62c-3 5-3 8 0 9 3-1 3-4 0-9z"/><path d="M582 70c-3 5-3 8 0 9 3-1 3-4 0-9z"/><path d="M590 132c-3 5-3 8 0 9 3-1 3-4 0-9z"/></g>
+              </g>
+              <g id="tp-chill" class="tp-chill">
+                <g data-pose="lie"><path d="M802 232l8-5M806 246l10-2M804 260l9 2M584 224l7-6M588 236l9-2"/></g>
+                <g data-pose="sit"><path d="M452 284l-8-3M452 294l-9 2M628 284l8-3M628 294l9 2M482 396l-9 0M598 396l9 0"/></g>
+              </g>
+              <g id="tp-zz" class="tp-zz"><path d="M286 206h12l-12 13h12"/><path d="M306 184h9l-9 10h9"/></g>
+
+              <!-- 이름표에서 물건까지의 지시선 -->
+              <g id="tp-leads" aria-hidden="true">
+                <path class="pin-lead" data-lead="duvet" d="M600 416V362"/><circle class="pin-lead__end" data-lead="duvet" cx="600" cy="360" r="2.6"/>
               </g>
 
-              <!-- 잠들면 뜨는 표시 -->
-              <text class="sleep-z" x="150" y="196">z</text>
-              <text class="sleep-z is-small" x="128" y="172">z</text>
-
-              <!-- 협탁과 전자온도계 -->
-              <rect x="22" y="268" width="102" height="132" fill="#232c39" />
-              <rect x="16" y="258" width="114" height="12" rx="4" fill="#2f3a49" />
-              <rect x="62" y="258" width="20" height="10" fill="#2f3a49" />
-              <g class="thermometer">
-                <rect x="24" y="158" width="96" height="102" rx="10" fill="#0e141d" stroke="#3d4757" stroke-width="2" />
-                <rect x="31" y="166" width="82" height="86" rx="5" fill="#b7d7c4" />
-                <text id="thermClock" class="lcd-small" x="72" y="182">22:00</text>
-                <text id="thermRoom" class="lcd-big" x="64" y="212">22.0</text>
-                <text class="lcd-unit" x="97" y="212">°C</text>
-                <text class="lcd-small" x="72" y="228">방 온도</text>
-                <text id="thermCore" class="lcd-small is-core" x="72" y="245">심부 37.00°</text>
-              </g>
-
-              <!-- 클릭 영역. 방이 어두워도 읽혀야 하므로 맨 위에 둔다 -->
-              <g id="blanketHotspot" class="bed-hotspot" role="button" tabindex="0" aria-pressed="true">
-                <rect class="hotspot-ring" x="286" y="222" width="360" height="84" rx="10" />
-                <rect class="hotspot-hit" x="286" y="222" width="360" height="84" />
-                <rect class="pill" x="330" y="352" width="164" height="24" rx="12" />
-                <circle class="pill-dot" cx="346" cy="364" r="4" />
-                <text class="pill-text" id="blanketPillText" x="358" y="368">이불: 손발 내놓기</text>
-              </g>
+              <!-- 누름 영역. 같은 일을 하는 단추(이름표)가 따로 있어 초점과 이름은 그쪽이 맡는다 -->
+              <rect class="tp-hit" data-hit="duvet" x="372" y="204" width="466" height="160"/>
+              <rect class="tp-hit" data-hit="window" x="292" y="38" width="166" height="142"/>
+              <rect class="tp-hit" data-hit="ac" x="798" y="38" width="162" height="60"/>
+              <rect class="tp-hit" data-hit="fan" x="862" y="188" width="92" height="214"/>
             </svg>
 
-            <p class="thermal-scale-caption">열화상 눈금</p>
-            <div class="thermal-scale" aria-hidden="true"></div>
-            <div class="thermal-scale-ticks"><span>22°</span><span>26°</span><span>30°</span><span>34°</span><span>37°</span></div>
+            <div class="pins" id="tp-pins">
+              <button class="pin is-hot tp-pin--main" type="button" data-pin="duvet" style="--tone: var(--d-clear)"><span class="pin__dot" aria-hidden="true"></span><span class="pin__text"><span class="pin__name">이불</span> <span class="pin__state" data-pin-state></span></span></button>
+              <button class="pin" type="button" data-pin="window" data-align="start"><span class="pin__dot" aria-hidden="true"></span><span class="pin__text"><span class="pin__name">창밖</span> <span class="pin__state" data-pin-state></span></span></button>
+              <button class="pin" type="button" data-pin="ac" data-align="end"><span class="pin__dot" aria-hidden="true"></span><span class="pin__text"><span class="pin__name">에어컨</span> <span class="pin__state" data-pin-state></span></span></button>
+              <button class="pin" type="button" data-pin="fan" data-align="end"><span class="pin__dot" aria-hidden="true"></span><span class="pin__text"><span class="pin__name">선풍기</span> <span class="pin__state" data-pin-state></span></span></button>
+            </div>
+
+            <!-- 협탁의 전자온도계: 시각 · 방 온도 · 심부 온도. 좁은 그림에서는 모서리로 옮겨 앉는다 -->
+            <div class="tp-thermo" id="tp-thermo" aria-hidden="true">
+              <span class="tp-thermo__clock num" data-out="clock">22:00</span>
+              <span class="tp-thermo__room"><span class="num" data-out="thermo-room">22.0</span><small>°C</small></span>
+              <span class="tp-thermo__label">방 온도</span>
+              <span class="tp-thermo__core"><i aria-hidden="true"></i>심부 <span class="num" data-out="thermo-core">37.00°</span></span>
+            </div>
+
+            <p class="note note--left" id="tp-note-feet" data-shown="false">손발은 방열판이다</p>
           </div>
+        </figure>
 
-          <div class="temp-panel">
-            <div class="gauge">
-              <span class="gauge-label">말단 혈관 확장 <b id="perfusionValue">—</b></span>
-              <div class="gauge-track"><i id="perfusionBar" class="bar-perfusion"></i></div>
-              <small>피가 손발 표면까지 올라온 정도입니다. 따뜻한 물로 씻으면 여기가 먼저 올라갑니다.</small>
-            </div>
-            <div class="gauge">
-              <span class="gauge-label">열 방출 <b id="dumpValue">—</b></span>
-              <div class="gauge-track is-marked"><i id="dumpBar" class="bar-dump"></i></div>
-              <small>내보내야 하는 만큼을 100%로 봅니다. 눈금(가운데 선)을 넘겨야 심부 온도가 내려갑니다.</small>
-            </div>
+        <dl class="strip" aria-label="하룻밤 결과">
+          <div><dt>잠들기까지</dt><dd><span class="num" data-out="latency">44</span><small data-out="latency-unit">분</small></dd><dd class="delta" data-delta="latency" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></dd></div>
+          <div><dt>밤중에 깸</dt><dd><span class="num" data-out="wake">없음</span><small data-out="wake-unit"></small></dd><dd class="delta" data-delta="wake" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></dd></div>
+          <div><dt>심부 온도 · <span class="num" data-out="clock">22:00</span></dt><dd><span class="num" data-out="core-short">37.00</span><small>°C</small></dd><dd class="delta" aria-hidden="true"></dd></div>
+        </dl>
+      </div>
 
-            <dl class="temp-readout">
-              <div>
-                <dt>심부 온도</dt>
-                <dd id="coreValue">—</dd>
-              </div>
-              <div>
-                <dt>22시 대비</dt>
-                <dd id="dropValue">—</dd>
-              </div>
-              <div>
-                <dt>지금 방 온도</dt>
-                <dd id="roomValue">—</dd>
-              </div>
-              <div>
-                <dt>손발 피부</dt>
-                <dd id="distalValue">—</dd>
-              </div>
-              <div>
-                <dt>잠들기까지</dt>
-                <dd id="latencyValue">—</dd>
-              </div>
-              <div>
-                <dt>밤중에 깸</dt>
-                <dd id="wakeValue">—</dd>
-              </div>
-            </dl>
-
-            <p class="source-caption">이상적인 침실 온도는 18.3도입니다 (생리·성별·나이에 따라 달라집니다).</p>
+      <!-- 도판 캡션 · 열이 나가는 길 · 초대 · 지름길 -->
+      <div class="stage__actions">
+        <div class="tp-caption">
+          <p class="figcap" id="tp-fig-scene"><span class="figcap__no" data-fig></span><span class="figcap__name">옆에서 본 침실</span><span class="figcap__note">사람은 열화상으로 그렸습니다</span><span class="badge">개념 모델</span></p>
+          <div class="tp-scale" role="img" aria-label="열화상 눈금: 어두운 남보라가 22도, 밝은 노랑이 37도입니다.">
+            <span class="tp-scale__name">열화상 눈금</span>
+            <span class="tp-scale__bar" id="tp-scale-bar"></span>
           </div>
         </div>
 
-        <div class="chart-frame temp-chart-frame">
-          <svg id="tempChart" role="img" aria-label="심부 온도와 피부·방 온도 곡선"></svg>
+        <div class="tp-paths" id="tp-paths">
+          <p class="tp-paths__name" id="tp-paths-name">열이 나가는 길 <span class="num" data-out="clock">22:00</span></p>
+          <div class="tp-paths__track" role="img" aria-labelledby="tp-paths-name" aria-describedby="tp-paths-read">
+            <span class="tp-paths__seg" data-path="distal" style="--tone: var(--d-clear)"></span>
+            <span class="tp-paths__seg" data-path="trunk" style="--tone: var(--text-2)"></span>
+            <span class="tp-paths__seg" data-path="sweat" style="--tone: var(--d-wake)"></span>
+            <span class="tp-paths__need" id="tp-paths-need"><small>내보내야 하는 만큼</small></span>
+          </div>
+          <ul class="tp-paths__key" id="tp-paths-read">
+            <li><span class="key key--dot" style="--tone: var(--d-clear)"></span>손발 <b class="num" data-out="by-distal">33%</b></li>
+            <li><span class="key key--dot" style="--tone: var(--text-2)"></span>몸통 <b class="num" data-out="by-trunk">0%</b></li>
+            <li><span class="key key--dot" style="--tone: var(--d-wake)"></span>땀 <b class="num" data-out="by-sweat">0%</b></li>
+            <li class="tp-paths__sum">열 방출 <b class="num" data-out="dump">84%</b></li>
+          </ul>
+          <p class="caption tp-paths__note">내보내야 하는 만큼을 100%로 봅니다. 눈금을 넘겨야 심부 온도가 내려갑니다. <span data-out="need-note"></span></p>
         </div>
 
-        <p class="model-note">
-          체온 조절 연구의 경향을 옮긴 개념 모델입니다. 열 방출 계수, 이불의 단열값, 샤워 뒤 혈관 확장 곡선은
-          측정값이 아니라 장면이 의도한 대로 굴러가게 하려고 정한 값입니다.
-          다만 <b>이상적인 침실 온도 18.3도</b>와 <b>잠들려면 심부 온도가 1도쯤 떨어져야 한다</b>는 기준점은 책을 따랐습니다.
-          <span>참고: 매튜 워커 『우리는 왜 잠을 자야 할까』 2장 / Haghayegh et al., <i>Sleep Med Rev</i> 2019 (자기 전 온수욕과 수면 잠복기)</span>
-        </p>
-      </section>
+        <h2 class="stage__invite">장면 속 <b>이불</b>을 누르면 손발을 넣고 뺄 수 있습니다.</h2>
+        <div class="tp-quick">
+          <div class="transport tp-transport-near" id="tp-transport-near">
+            <button class="transport__play" type="button" data-play><span class="transport__icon" aria-hidden="true"></span><span data-play-word>재생</span></button>
+            <span class="transport__time num" data-time aria-hidden="true">22:00</span>
+          </div>
+          <div class="chips" role="group" aria-label="장면 바꿔 보기">
+            <button class="chip" type="button" data-preset="summer" aria-pressed="false">한여름</button>
+            <button class="chip" type="button" data-preset="fan" aria-pressed="false">한여름 + 선풍기</button>
+            <button class="chip" type="button" data-preset="ac" aria-pressed="false">한여름 + 에어컨</button>
+            <button class="chip" type="button" data-preset="bathEarly" aria-pressed="false">한 시간 전 목욕</button>
+            <button class="chip" type="button" data-preset="winter" aria-pressed="false">한겨울 12도</button>
+            <button class="chip chip--reset" type="button" data-preset="reset">기본값으로</button>
+          </div>
+        </div>
+      </div>
 
-      <section class="insight-grid" aria-label="핵심 설명">
-        <article>
-          <span class="metric">01</span>
-          <h3>더운 방이 추운 방보다 나쁘다</h3>
-          <p>
-            추우면 이불을 덮거나 옷을 껴입어 <b>고칠 수 있습니다.</b>
-            더운 방에서는 벗을 것이 곧 떨어지고, 그다음부터는 열을 버릴 방법이 없습니다.
-            이불 속 공기가 피부 온도에 가까워지는 순간 심부의 열은 갈 곳을 잃습니다.
-          </p>
-        </article>
-        <article>
-          <span class="metric">02</span>
-          <h3>손발은 방열판이다</h3>
-          <p>
-            손과 발에는 몸통에 없는 혈관 구조가 있어서, 열려 있는 동안 심부의 열을 그대로 바깥으로 흘려보냅니다.
-            자다가 발을 이불 밖으로 내미는 것은 잠꼬대가 아니라 그 창구를 여는 동작입니다.
-            <b>이불 밖으로 손발</b>을 껐다 켜보면 곡선이 얼마나 달라지는지 보입니다.
-          </p>
-        </article>
-        <article>
-          <span class="metric">03</span>
-          <h3>따뜻한 물로 씻으면 몸은 식는다</h3>
-          <p>
-            앞뒤가 안 맞아 보이지만, 따뜻한 물은 피부 안쪽의 혈관을 열어 피를 표면으로 끌어올립니다.
-            그렇게 올라온 피가 열을 버리고 오면서 심부 온도가 오히려 <b>더 빨리</b> 떨어집니다.
-            다만 씻자마자 누우면 몸에 들어온 열이 아직 남아 있어, 한 시간쯤 여유를 두는 편이 낫습니다.
-          </p>
-        </article>
-      </section>
-    </main>
+      <!-- 계기반: 해설 → 하룻밤 결과 → 조절 세 묶음(방 · 몸 · 자기 전) → 지금 이 순간 -->
+      <div class="stage__rail">
+        <div class="status" id="tp-status" role="status" aria-live="polite">
+          <p class="status__main" data-status="main"></p>
+          <p class="status__hint" data-status="hint"></p>
+        </div>
 
-    <script src="../nav.js"></script>
-    <script src="../shared.js"></script>
-    <script src="../temperature.js"></script>
-  </body>
+        <div class="readouts" data-wide-only>
+          <div class="readout" id="tp-read-latency">
+            <span class="readout__label">잠들기까지</span>
+            <span class="readout__value" data-size="figure"><span data-out="latency">44</span><span class="readout__unit" data-out="latency-unit">분</span></span>
+            <span class="delta" data-delta="latency" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></span>
+            <span class="readout__note" data-out="latency-note">23:44에 잠듭니다</span>
+          </div>
+          <div class="readout" id="tp-read-wake">
+            <span class="readout__label">밤중에 깸</span>
+            <span class="readout__value" data-size="figure"><span data-out="wake">없음</span><span class="readout__unit" data-out="wake-unit"></span></span>
+            <span class="delta" data-delta="wake" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></span>
+            <span class="readout__note" data-out="wake-note">새벽 4시까지</span>
+          </div>
+        </div>
+
+        <section class="tp-group" data-side="left" aria-labelledby="tp-g-room">
+          <h2 class="rail-title" id="tp-g-room">방</h2>
+          <div class="field">
+            <span class="field__name" id="tp-n-season">계절</span>
+            <div class="seg" role="radiogroup" aria-labelledby="tp-n-season" id="tp-seg-season">
+              <label><input type="radio" name="tp-season" value="spring" checked><span>봄·가을</span></label>
+              <label><input type="radio" name="tp-season" value="summer"><span>한여름</span></label>
+              <label><input type="radio" name="tp-season" value="winter"><span>한겨울</span></label>
+            </div>
+          </div>
+          <div class="slider slider--inline">
+            <label for="tp-room"><span class="slider__name">22시 방 온도</span><span class="slider__value" aria-hidden="true">22.0°C</span></label>
+            <input type="range" id="tp-room" min="12" max="32" step="0.5" value="22">
+          </div>
+          <div class="field">
+            <span class="field__name" id="tp-n-cooling">냉방</span>
+            <div class="seg" role="radiogroup" aria-labelledby="tp-n-cooling" id="tp-seg-cooling">
+              <label><input type="radio" name="tp-cooling" value="none" checked><span>없음</span></label>
+              <label><input type="radio" name="tp-cooling" value="fan"><span>선풍기</span></label>
+              <label><input type="radio" name="tp-cooling" value="ac"><span>에어컨</span></label>
+            </div>
+          </div>
+          <div class="slider slider--inline">
+            <label for="tp-ac-set"><span class="slider__name">에어컨 설정</span><span class="slider__value" aria-hidden="true">24.0°C</span></label>
+            <input type="range" id="tp-ac-set" min="18" max="28" step="0.5" value="24">
+          </div>
+        </section>
+
+        <section class="tp-group" data-side="right" aria-labelledby="tp-g-body">
+          <h2 class="rail-title" id="tp-g-body">몸</h2>
+          <div class="field tp-field--stack">
+            <span class="field__name" id="tp-n-outfit">옷차림</span>
+            <div class="seg seg--wrap tp-seg--four" role="radiogroup" aria-labelledby="tp-n-outfit" id="tp-seg-outfit">
+              <label><input type="radio" name="tp-outfit" value="bare"><span>속옷 차림</span></label>
+              <label><input type="radio" name="tp-outfit" value="light" checked><span>반팔 반바지</span></label>
+              <label><input type="radio" name="tp-outfit" value="pajama"><span>긴팔 잠옷</span></label>
+              <label><input type="radio" name="tp-outfit" value="fleece"><span>기모 수면잠옷</span></label>
+            </div>
+          </div>
+          <div class="field">
+            <span class="field__name" id="tp-n-bedding">이불</span>
+            <div class="seg" role="radiogroup" aria-labelledby="tp-n-bedding" id="tp-seg-bedding">
+              <label><input type="radio" name="tp-bedding" value="sheet"><span>홑이불</span></label>
+              <label><input type="radio" name="tp-bedding" value="summer" checked><span>여름 이불</span></label>
+              <label><input type="radio" name="tp-bedding" value="winter"><span>겨울 이불</span></label>
+            </div>
+          </div>
+          <label class="switch switch--named switch--row tp-hands" id="tp-hands-label"><span class="switch__name">이불 밖으로 손발</span><input type="checkbox" role="switch" id="tp-hands" checked><span class="switch__track"></span><span class="switch__state">내놓음</span></label>
+        </section>
+
+        <section class="tp-group" data-side="left" aria-labelledby="tp-g-before">
+          <h2 class="rail-title" id="tp-g-before">자기 전</h2>
+          <div class="field tp-field--stack">
+            <span class="field__name" id="tp-n-shower">자기 전 씻기</span>
+            <div class="seg seg--wrap tp-seg--four" role="radiogroup" aria-labelledby="tp-n-shower" id="tp-seg-shower">
+              <label><input type="radio" name="tp-shower" value="none" checked><span>안 함</span></label>
+              <label><input type="radio" name="tp-shower" value="cool"><span>미지근한 샤워</span></label>
+              <label><input type="radio" name="tp-shower" value="warm"><span>따뜻한 샤워</span></label>
+              <label><input type="radio" name="tp-shower" value="bath"><span>따뜻한 목욕</span></label>
+            </div>
+          </div>
+          <div class="slider slider--inline">
+            <label for="tp-before"><span class="slider__name">씻는 시각</span><span class="slider__value" aria-hidden="true">60분 전</span></label>
+            <input type="range" id="tp-before" min="0" max="120" step="10" value="60">
+          </div>
+        </section>
+
+        <section class="tp-group tp-now" data-side="right" aria-labelledby="tp-g-now">
+          <h2 class="rail-title" id="tp-g-now">지금 몸에서 <span class="num" data-out="clock">22:00</span></h2>
+          <dl class="statline">
+            <div><dt>심부 온도</dt><dd class="num" data-out="core">37.00°C</dd></div>
+            <div><dt>22시 대비</dt><dd class="num" data-out="drop">0.00°C</dd></div>
+            <div><dt>지금 방 온도</dt><dd class="num" data-out="room">22.0°C</dd></div>
+            <div><dt>손발 피부</dt><dd class="num" data-out="distal">27.9°C</dd></div>
+            <div><dt>말단 혈관 확장</dt><dd class="num" data-out="perfusion">35%</dd></div>
+          </dl>
+          <p class="caption tp-now__note">말단 혈관 확장은 피가 손발 표면까지 올라온 정도입니다. 따뜻한 물로 씻으면 여기가 먼저 올라갑니다.</p>
+        </section>
+      </div>
+
+      <!-- 하나의 타임라인: 가로축이 곧 시각 옮기기다 -->
+      <div class="stage__chart">
+        <figure class="chart" aria-labelledby="tp-fig-chart">
+          <div class="chart__head">
+            <figcaption class="figcap" id="tp-fig-chart"><span class="figcap__no" data-fig></span><span class="figcap__name">하룻밤의 심부 온도</span><span class="figcap__note">취침 한 시간 전부터 새벽 4시까지</span><span class="badge">개념 모델</span></figcaption>
+            <div class="chart__controls">
+              <div class="transport" id="tp-transport">
+                <button class="transport__play" type="button" data-play><span class="transport__icon" aria-hidden="true"></span><span data-play-word>재생</span></button>
+                <span class="transport__time num" data-time aria-hidden="true">22:00</span>
+              </div>
+            </div>
+          </div>
+          <div class="chart__plot" id="tp-chart" aria-label="시각 옮기기" aria-describedby="tp-chart-help"></div>
+          <p class="visually-hidden" id="tp-chart-help">좌우 방향키로 1분씩, Shift와 함께 누르면 30분씩 시각을 옮깁니다. Home은 22시, End는 새벽 4시입니다. 같은 값이 아래 “표로 보기”에도 있습니다.</p>
+          <div class="chart__foot">
+            <ul class="legend" aria-label="그래프 범례">
+              <li><span class="key key--line" style="--tone: var(--moon)"></span>심부 온도 (굵은 구간은 잠든 동안)</li>
+              <li><span class="key key--ref"></span>이상적인 조건</li>
+              <li><span class="key tp-key-threshold"></span>잠드는 문턱</li>
+              <li><span class="key tp-key-wake"></span>밤중에 깸</li>
+              <li id="tp-legend-ghost" hidden><span class="key key--ghost" style="--tone: var(--moon)"></span>바꾸기 직전</li>
+            </ul>
+            <p class="caption tp-read">그래프 위를 끌면 그 시각으로 이동합니다. 잠드는 문턱은 22시보다 0.55도 낮은 곳에서 시작하고, 덥거나 손발이 시리면 더 내려갑니다. 회색 점선은 이상적인 침실 온도 18.3도에 한 시간 전 목욕을 더한 밤입니다.</p>
+            <details class="fold">
+              <summary>표로 보기</summary>
+              <div class="fold__body"><table class="datatable" id="tp-table"></table></div>
+            </details>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 해보기 · 알게 되는 것: 읽고 → 눌러서 → 장면에서 본다 -->
+    <section class="tries" aria-labelledby="tp-tries-title">
+      <h2 class="section-title" id="tp-tries-title">해보기 · 알게 되는 것</h2>
+      <ol class="tries__list">
+        <li class="try">
+          <h3 class="try__title">문턱을 넘는 순간 잠듭니다</h3>
+          <p class="try__text">23시에 눕습니다. 손발이 밝아지면서 심부 온도가 내려가고, 잠드는 문턱을 넘는 23시 44분에 잠듭니다. 눕고 44분 뒤입니다. 새벽 4시까지 심부 온도는 1도 넘게 떨어집니다.</p>
+          <button class="btn try__btn" type="button" data-try="base" aria-pressed="false"><span class="try__do">해보기</span><span>기본 밤을 처음부터 재생</span></button>
+        </li>
+        <li class="try">
+          <h3 class="try__title">손발은 방열판이다</h3>
+          <p class="try__text">손과 발에는 몸통에 없는 혈관 구조가 있어서, 열려 있는 동안 심부의 열을 그대로 바깥으로 흘려보냅니다. 자다가 발을 이불 밖으로 내미는 것은 잠꼬대가 아니라 그 창구를 여는 동작입니다. <b>이불 밖으로 손발</b>을 껐다 켜보면 곡선이 얼마나 달라지는지 보입니다. 같은 방에서 44분이 99분이 됩니다.</p>
+          <button class="btn try__btn" type="button" data-try="tuck" aria-pressed="false"><span class="try__do">해보기</span><span>손발을 이불 속에 넣기</span></button>
+        </li>
+        <li class="try">
+          <h3 class="try__title">더운 방이 추운 방보다 나쁘다</h3>
+          <p class="try__text">추우면 이불을 덮거나 옷을 껴입어 <b>고칠 수 있습니다.</b> 더운 방에서는 벗을 것이 곧 떨어지고, 그다음부터는 열을 버릴 방법이 없습니다. 이불 속 공기가 피부 온도에 가까워지는 순간 심부의 열은 갈 곳을 잃습니다. 한여름 28도 방에서는 잠들기까지 113분이 걸리고 밤중에 2번 깹니다.</p>
+          <button class="btn try__btn" type="button" data-try="summer" aria-pressed="false"><span class="try__do">해보기</span><span>한여름 28도 방으로</span></button>
+        </li>
+        <li class="try">
+          <h3 class="try__title">선풍기는 방을 식히지 않고도 잠을 돕습니다</h3>
+          <p class="try__text">한여름 방에서 선풍기를 켜면 방 온도 곡선은 켜기 전과 똑같은데(새벽 4시 27.4도) 잠들기까지가 113분에서 54분으로 줄어듭니다. 바람이 손발과 땀의 열을 실어 가기 때문입니다. 에어컨을 24도에 맞추면 방 자체가 24.0도까지 내려갑니다. 똑같이 54분에 잠들지만 깨는 횟수가 2번에서 1번으로 줄어듭니다.</p>
+          <div class="tp-try-acts">
+            <button class="btn try__btn" type="button" data-try="fan" aria-pressed="false"><span class="try__do">해보기</span><span>한여름에 선풍기 켜기</span></button>
+            <button class="btn try__btn" type="button" data-try="ac" aria-pressed="false"><span class="try__do">해보기</span><span>한여름에 에어컨 24도</span></button>
+          </div>
+        </li>
+        <li class="try">
+          <h3 class="try__title">따뜻한 물로 씻으면 몸은 식는다</h3>
+          <p class="try__text">앞뒤가 안 맞아 보이지만, 따뜻한 물은 피부 안쪽의 혈관을 열어 피를 표면으로 끌어올립니다. 그렇게 올라온 피가 열을 버리고 오면서 심부 온도가 오히려 <b>더 빨리</b> 떨어집니다. 다만 씻자마자 누우면 몸에 들어온 열이 아직 남아 있어, 한 시간쯤 여유를 두는 편이 낫습니다. 한 시간 전 목욕은 17분, 눕기 직전 목욕은 30분입니다.</p>
+          <div class="tp-try-acts">
+            <button class="btn try__btn" type="button" data-try="bathEarly" aria-pressed="false"><span class="try__do">해보기</span><span>한 시간 전에 목욕</span></button>
+            <button class="btn try__btn" type="button" data-try="bathLate" aria-pressed="false"><span class="try__do">해보기</span><span>눕기 직전에 목욕</span></button>
+          </div>
+        </li>
+        <li class="try">
+          <h3 class="try__title">너무 추우면 오히려 못 식습니다</h3>
+          <p class="try__text">한겨울 12도 방에서는 손발의 혈관이 닫혀서, 방이 찬데도 열을 못 내보내고 새벽 4시까지 잠들지 못합니다. 이때는 손발만 이불 속에 넣어도 89분 만에 잠듭니다. 추위는 덮어서 고칠 수 있습니다.</p>
+          <div class="tp-try-acts">
+            <button class="btn try__btn" type="button" data-try="winter" aria-pressed="false"><span class="try__do">해보기</span><span>한겨울 12도 방으로</span></button>
+            <button class="btn try__btn" type="button" data-try="winterTuck" aria-pressed="false"><span class="try__do">해보기</span><span>거기서 손발만 이불 속에</span></button>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="notes" aria-labelledby="tp-notes-title">
+      <h2 class="section-title" id="tp-notes-title">이 화면의 수치에 대하여</h2>
+      <div class="notes__grid">
+        <div class="notes__item">
+          <h3><span class="badge">개념 모델</span></h3>
+          <p>체온 조절 연구의 경향을 옮긴 개념 모델입니다. 열 방출 계수, 이불의 단열값, 샤워 뒤 혈관 확장 곡선은 측정값이 아니라 장면이 의도한 대로 굴러가게 하려고 정한 값입니다. 44분, 99분 같은 잠들기까지와 깨는 횟수, 방과 피부의 온도도 모두 그렇게 나온 값입니다.</p>
+        </div>
+        <div class="notes__item">
+          <h3><span class="badge badge--anchor">책을 따른 기준점</span></h3>
+          <p>다만 <b>이상적인 침실 온도 18.3도</b>와 <b>잠들려면 심부 온도가 1도쯤 떨어져야 한다</b>는 기준점은 책을 따랐습니다. 이상적인 침실 온도는 18.3도입니다 (생리·성별·나이에 따라 달라집니다).</p>
+        </div>
+        <div class="notes__item notes__item--wide">
+          <h3><span class="badge badge--ref">참고</span></h3>
+          <ul class="sources">
+            <li>매튜 워커 『우리는 왜 잠을 자야 할까』 2장</li>
+            <li>Haghayegh et al., <i>Sleep Med Rev</i> 2019 (자기 전 온수욕과 수면 잠복기)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <nav data-pager></nav>
+  </main>
+
+  <footer data-site-footer></footer>
+
+  <script src="../nav.js?v=2"></script>
+  <script src="../shared.js?v=2"></script>
+  <script src="../temperature.js?v=2"></script>
+</body>
 </html>

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>부품 견본 — Visual Notes</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../styles.css?v=2">
+  <!-- 견본 페이지의 배치만 여기 둔다. 통합할 때 이 디렉터리째 지운다. 색은 적지 않는다 -->
+  <style>
+    .kit { padding-bottom: 48px; }
+    .kit-sec { display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: 48px; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line-2); }
+    .kit-sec > .section-title { align-self: start; }
+    .kit-body { display: grid; gap: 24px; min-width: 0; }
+    .kit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+    .kit-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px 48px; align-items: start; }
+    .kit-label { font-size: var(--t-micro); color: var(--text-3); }
+    .kit-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 16px; }
+    .kit-swatch { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 10px; align-items: center; font-size: var(--t-micro); color: var(--text-2); }
+    .kit-swatch i { grid-row: 1 / span 2; width: 28px; height: 28px; border: 1px solid var(--line-2); background: var(--c); }
+    .kit-swatch b { font-family: var(--font-num); font-weight: 500; }
+    .kit-swatch span { color: var(--text-3); }
+    .kit-scene { --scene-ratio: 600 / 240; --scene-reserve: 0px; --scene-min-h: 200px; }
+    .kit-scene .scene__frame { --scene-max-h: 240px; }
+    .kit-sky { fill: var(--ink-2); }
+    .kit-ground { fill: var(--ink-3); }
+    .kit-thing { fill: var(--ink-4); stroke: var(--line-3); }
+    /* 캔버스의 크기는 CSS가 준다. 주지 않으면 WWS.canvas가 처음 잰 크기로 못 박고 콘솔에 알린다 */
+    .kit-canvas { display: block; width: 100%; height: 120px; }
+    @media (max-width: 1179px) { .kit-sec { grid-template-columns: minmax(0, 1fr); row-gap: 16px; } }
+  </style>
+</head>
+<body class="page">
+  <a class="skip-link" href="#kit">본문으로 건너뛰기</a>
+  <header data-site-header></header>
+
+  <main class="scene-page kit" id="kit">
+    <header class="masthead">
+      <div class="masthead__name">
+        <p class="masthead__meta"><span class="num">00</span><span>기반 점검용 · 통합 때 지운다</span></p>
+        <h1 class="masthead__title">부품 견본</h1>
+      </div>
+      <div class="masthead__say">
+        <p class="masthead__lede">공용 부품과 <b>WWS</b> 함수가 전부 여기서 실제로 움직입니다.</p>
+        <p class="masthead__claim">해설과 주석은 <b>명조</b>, 조절과 본문은 고딕, 측정값과 눈금은 <span class="num">고정폭 0123</span>입니다.</p>
+      </div>
+    </header>
+
+    <section class="kit-sec" aria-labelledby="k-tokens">
+      <h2 class="section-title" id="k-tokens">색 토큰</h2>
+      <div class="kit-body">
+        <div class="kit-swatches" id="kit-swatches"></div>
+        <p class="caption">색이 있으면 데이터이거나 물건의 빛입니다. UI는 달빛(<span class="num">--moon</span>) 한 색입니다.</p>
+      </div>
+    </section>
+
+    <section class="kit-sec" aria-labelledby="k-type">
+      <h2 class="section-title" id="k-type">글자 · 도판 캡션</h2>
+      <div class="kit-body">
+        <div class="kit-cols">
+          <div>
+            <p class="kit-label">명조 — 해설 · 주석 · 명제</p>
+            <p class="status__main">무드등 수준입니다. 방은 어둡지만 생활은 되는 구간입니다.</p>
+          </div>
+          <div>
+            <p class="kit-label">고딕 — 본문 15 · 설명 13 · 캡션 12</p>
+            <p>빛은 멜라토닌의 양만 깎는 것이 아니라 분비가 시작되는 시각을 뒤로 밉니다.</p>
+            <p class="caption">설명과 캡션은 13px, 눈금과 단위만 12px입니다.</p>
+          </div>
+          <div>
+            <p class="kit-label">고정폭 — 측정값 · 눈금</p>
+            <p class="readout__value"><span class="num">33</span><span class="readout__unit">%</span></p>
+          </div>
+        </div>
+        <div class="kit-row">
+          <span class="badge">개념 모델</span>
+          <span class="badge badge--anchor">연구에 맞춘 기준점</span>
+          <span class="badge badge--sourced">출처 있는 데이터</span>
+          <span class="badge badge--felt">체감용 환산</span>
+          <span class="badge badge--ref">참고</span>
+        </div>
+        <p class="figcap"><span class="figcap__no" data-fig></span><span class="figcap__name">도판의 이름</span><span class="figcap__note">읽는 데 필요한 한마디</span><span class="badge">개념 모델</span></p>
+      </div>
+    </section>
+
+    <section class="kit-sec" aria-labelledby="k-controls">
+      <h2 class="section-title" id="k-controls">조절 요소</h2>
+      <div class="kit-body">
+        <div class="kit-row">
+          <button class="btn" type="button">단추</button>
+          <button class="btn btn--primary" type="button">으뜸 단추</button>
+          <button class="btn" type="button" aria-pressed="true">눌린 단추</button>
+          <button class="btn" type="button" aria-disabled="true">복사할 것이 없음</button>
+        </div>
+        <div class="chips" role="group" aria-label="지름길 견본">
+          <button class="chip" type="button" aria-pressed="true" data-kit-chip>지금 상태</button>
+          <button class="chip" type="button" aria-pressed="false" data-kit-chip>다른 상태</button>
+          <button class="chip chip--reset" type="button">기본값으로</button>
+        </div>
+        <div class="kit-cols">
+          <div class="field">
+            <span class="field__name" id="kit-n-seg">선풍기</span>
+            <div class="seg" role="radiogroup" aria-labelledby="kit-n-seg" id="kit-seg">
+              <label><input type="radio" name="kit-seg" value="off" checked><span>끔</span></label>
+              <label><input type="radio" name="kit-seg" value="low"><span>약풍</span></label>
+              <label><input type="radio" name="kit-seg" value="high"><span>강풍</span></label>
+            </div>
+            <span class="field__reason" data-reason></span>
+          </div>
+          <div class="field">
+            <span class="field__name" id="kit-n-seg2">냉방 세기 <span class="caption">(꺼진 상태)</span></span>
+            <div class="seg" role="radiogroup" aria-labelledby="kit-n-seg2" id="kit-seg-off">
+              <label><input type="radio" name="kit-seg2" value="1" checked><span>약</span></label>
+              <label><input type="radio" name="kit-seg2" value="2"><span>중</span></label>
+              <label><input type="radio" name="kit-seg2" value="3"><span>강</span></label>
+            </div>
+            <span class="field__reason" data-reason></span>
+          </div>
+          <div class="kit-row">
+            <label class="switch"><input type="checkbox" role="switch" id="kit-sw" aria-label="무드등" checked><span class="switch__track"></span><span class="switch__state">켜짐</span></label>
+            <label class="switch switch--named"><span class="switch__name">5일 연속 반복</span><input type="checkbox" role="switch" id="kit-sw2"><span class="switch__track"></span><span class="switch__state">하룻밤</span></label>
+            <label class="switch switch--named"><span class="switch__name">타이머</span><input type="checkbox" role="switch" id="kit-sw-off"><span class="switch__track"></span><span class="switch__state"></span></label>
+          </div>
+        </div>
+        <!-- 계기반 폭(408px)에서의 모양을 보이려고 폭을 묶어 둔다 -->
+        <div class="kit-cols">
+          <div style="max-width: 408px">
+            <p class="kit-label" id="kit-n-wrap">옷차림 — seg--wrap: 칸이 넷이고 이름이 길 때. 400px 아래에서 두 줄로 접힌다</p>
+            <!-- 이름 옆(.field의 오른쪽 칸)이 아니라 이름 아래 줄에 놓는다. 네 칸이 한 줄을 다 써야 한다.
+                 직접 flex-wrap으로 접으면 아랫줄의 넓힌 누름 영역이 윗줄을 덮는다 -->
+            <div class="seg seg--wrap" role="radiogroup" aria-labelledby="kit-n-wrap" id="kit-seg-wrap">
+              <label><input type="radio" name="kit-wrap" value="bare"><span>속옷 차림</span></label>
+              <label><input type="radio" name="kit-wrap" value="light" checked><span>반팔 반바지</span></label>
+              <label><input type="radio" name="kit-wrap" value="pajama"><span>긴팔 잠옷</span></label>
+              <label><input type="radio" name="kit-wrap" value="fleece"><span>기모 수면잠옷</span></label>
+            </div>
+          </div>
+          <div style="max-width: 408px">
+            <p class="kit-label">switch--row: 한 줄을 다 쓴다(이름은 왼쪽, 값과 손잡이는 오른쪽 끝)</p>
+            <label class="switch switch--named switch--row"><span class="switch__name">이불 밖으로 손발</span><input type="checkbox" role="switch" id="kit-sw-row"><span class="switch__track"></span><span class="switch__state">이불 속</span></label>
+          </div>
+        </div>
+        <div class="kit-cols">
+          <div class="slider">
+            <!-- 값 자리는 output이 아니라 span이다. 같은 값을 입력의 aria-valuetext가 읽으므로 두 번 읽히지 않게 감춘다 -->
+            <label for="kit-range"><span class="slider__name">곡선의 세기</span><span class="slider__value" aria-hidden="true"></span></label>
+            <input type="range" id="kit-range" min="0" max="100" step="5" value="60">
+          </div>
+          <div class="slider slider--inline">
+            <label for="kit-range2"><span class="slider__name">자기 전 노출 시간</span><span class="slider__value" aria-hidden="true"></span></label>
+            <input type="range" id="kit-range2" min="0.5" max="4" step="0.25" value="2">
+          </div>
+          <div class="slider slider--inline">
+            <label for="kit-range-off"><span class="slider__name">화면 밝기</span><span class="slider__value" aria-hidden="true"></span></label>
+            <input type="range" id="kit-range-off" min="20" max="100" step="5" value="100">
+          </div>
+        </div>
+        <div class="kit-row">
+          <button class="chip" type="button" id="kit-toggle-off" aria-pressed="true">꺼진 조절 켜고 끄기</button>
+          <details class="fold"><summary>더 조절하기</summary><div class="fold__body"><p class="caption">접어 둔 것은 펼쳐도 장면을 밀어내지 않는 자리에만 둡니다.</p></div></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="kit-sec" aria-labelledby="k-readouts">
+      <h2 class="section-title" id="k-readouts">수치 · 해설 문장</h2>
+      <div class="kit-body">
+        <div class="kit-cols">
+          <div class="status" id="kit-status" role="status" aria-live="polite">
+            <p class="status__main" data-status="main">저녁 거실 그대로입니다. 시교차상핵은 지금을 한낮으로 알고 있습니다.</p>
+            <p class="status__hint" data-status="hint">방 안의 불빛과 창문을 눌러 꺼보세요.</p>
+          </div>
+          <div class="readouts">
+            <div class="readout" id="kit-read">
+              <span class="readout__label">곡선의 세기</span>
+              <span class="readout__value"><span class="num" id="kit-value">60</span><span class="readout__unit">%</span></span>
+              <span class="meter" id="kit-meter" style="--tone: var(--d-clock)" aria-hidden="true"><span class="meter__fill"></span><span class="meter__prev"></span></span>
+              <span class="delta" data-delta="strength" id="kit-delta" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></span>
+            </div>
+            <div class="readout">
+              <span class="readout__label">잠들기까지</span>
+              <span class="readout__value readout__value--mid"><span class="num">104분</span> <span class="readout__unit">뒤로</span></span>
+              <span class="readout__note">문장 속 변화폭: <span class="delta delta--pair"><span class="delta__from num">44분</span><span class="delta__arrow">→</span><span class="delta__to num">99분</span></span></span>
+            </div>
+            <p class="readouts__note">큰 숫자는 화면에 둘, 많아야 셋입니다.</p>
+          </div>
+        </div>
+        <div class="kit-cols">
+          <div class="bars" id="kit-bars" role="group" aria-label="같은 눈금의 막대 묶음" style="--bars-name-w: 7em">
+            <div class="bars__row" style="--tone: var(--glow-led)"><span class="bars__name">천장 조명</span><span class="bars__track"><span class="bars__fill bars__fill--pale"></span><span class="bars__sub"></span><span class="bars__prev"></span></span><span class="bars__value"><span class="num">86</span></span></div>
+            <div class="bars__row" style="--tone: var(--glow-lamp)"><span class="bars__name">스탠드</span><span class="bars__track"><span class="bars__fill bars__fill--pale"></span><span class="bars__sub"></span><span class="bars__prev"></span></span><span class="bars__value"><span class="num">19</span></span></div>
+            <div class="bars__row" style="--tone: var(--glow-screen)"><span class="bars__name">아이패드</span><span class="bars__track"><span class="bars__fill bars__fill--pale"></span><span class="bars__sub"></span><span class="bars__prev"></span></span><span class="bars__value"><span class="num">29</span></span></div>
+          </div>
+          <div>
+            <dl class="statline">
+              <div><dt>20분 안에 잠들 확률</dt><dd class="num">37%</dd></div>
+              <div><dt>잠들기까지</dt><dd class="num">약 49분</dd></div>
+              <div><dt>렘수면 손실</dt><dd class="num">약 16%</dd></div>
+            </dl>
+            <p class="kit-label" style="margin-top: 16px">한 단 화면에서 장면에 붙는 결과 줄(.strip)은 1180px 미만에서만 보입니다. 칸마다 직전 값 자리(.delta)가 있습니다.</p>
+            <dl class="strip">
+              <div><dt>곡선의 세기</dt><dd><span class="num" id="kit-strip-value">60</span><small>%</small></dd><dd class="delta" data-delta="strength" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></dd></div>
+              <div><dt>분비 지연</dt><dd><span class="num">104분</span></dd><dd class="delta" data-delta="delay" id="kit-delta-word" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></dd></div>
+              <!-- 숫자 옆의 작은 글자: 단위는 small(숫자에 붙는다), 낱말은 small.strip__note(한 칸 띄운다) -->
+              <div><dt>아침에 남은 양</dt><dd><span class="num">1.02</span><small class="strip__note">기준과 같음</small></dd></div>
+            </dl>
+          </div>
+        </div>
+        <!-- 단위가 다른 양을 견줄 때: 같은 기준 상태의 몇 %인지로 맞추고, 그 비율을 값 옆에 적는다(.bars--stack + .bars__ratio) -->
+        <div class="bars bars--stack" id="kit-bars-stack" role="group" aria-label="처음 상태에 견준 두 양" style="max-width: 420px">
+          <div class="bars__row">
+            <span class="bars__name">방 밝기</span>
+            <span class="bars__track" style="--v: 9%" aria-hidden="true"><span class="bars__fill"></span><span class="bars__prev is-shown" style="--prev: 100%"></span></span>
+            <span class="bars__value"><span class="num">18</span> 럭스<span class="bars__ratio">처음의 <span class="num">9%</span></span></span>
+          </div>
+          <div class="bars__row">
+            <span class="bars__name">눈에 닿는 청색광</span>
+            <span class="bars__track" style="--tone: var(--moon); --v: 27%" aria-hidden="true"><span class="bars__fill"></span><span class="bars__prev is-shown" style="--prev: 100%"></span></span>
+            <span class="bars__value"><span class="num">38</span> 멜라놉 럭스<span class="bars__ratio">처음의 <span class="num">27%</span></span></span>
+          </div>
+          <p class="caption">막대는 처음 상태를 100%로 본 길이입니다. 단위가 다른 두 막대를 저마다의 최댓값으로 나누면 길이를 견줄 수 없습니다.</p>
+        </div>
+        <div class="kit-row">
+          <button class="chip" type="button" id="kit-say">문장 바꾸기</button>
+          <button class="chip" type="button" id="kit-point">짚기</button>
+          <button class="chip" type="button" id="kit-change">바뀐 줄 밝히기</button>
+          <button class="chip" type="button" id="kit-word">말로 된 변화폭(없음 → 104분)</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="kit-sec" aria-labelledby="k-scene">
+      <h2 class="section-title" id="k-scene">장면 · 이름표 · 주석</h2>
+      <div class="kit-body">
+        <figure class="scene kit-scene" aria-labelledby="kit-fig-scene">
+          <div class="scene__frame" id="kit-frame">
+            <svg id="kit-svg" viewBox="0 0 600 240" role="img" aria-label="이름표와 주석의 자리를 보이는 견본 장면">
+              <rect class="kit-sky" x="0" y="0" width="600" height="190"/>
+              <rect class="kit-ground" x="0" y="190" width="600" height="50"/>
+              <rect class="kit-thing" x="130" y="110" width="60" height="80" rx="3"/>
+              <circle class="kit-thing" cx="430" cy="90" r="34"/>
+              <g id="kit-leads" aria-hidden="true">
+                <g class="pin-lead"><path d="M160 192 V222"/><circle class="pin-lead__end" cx="160" cy="192" r="2.4"/></g>
+              </g>
+            </svg>
+            <div class="pins">
+              <button class="pin is-on" type="button" id="kit-pin" data-align="start" aria-pressed="true" style="--tone: var(--glow-lamp)"><span class="pin__dot"></span><span class="pin__text"><span class="pin__name">스탠드</span> <span class="pin__state">켜짐</span></span></button>
+              <button class="pin pin--dot is-on" type="button" id="kit-pin-dot" aria-pressed="true" style="--tone: var(--glow-moon)"><span class="pin__dot"></span><span class="pin__text"><span class="pin__name">달</span> <span class="pin__state">켜짐</span></span></button>
+            </div>
+            <p class="note" id="kit-note" style="--lead: 34px">그림이 스스로 말하는 한마디</p>
+            <p class="note" id="kit-note-edge" style="--lead: 24px">끝에서는 뒤집힌다</p>
+          </div>
+        </figure>
+        <p class="figcap" id="kit-fig-scene"><span class="figcap__no" data-fig></span><span class="figcap__name">이름표와 주석</span><span class="figcap__note">왼쪽은 이름표(지시선 + 점 + 이름 + 상태), 오른쪽은 좁은 그림에서 쓰는 점만 남긴 이름표. 닻은 언제나 점의 한가운데</span></p>
+        <div>
+          <p class="kit-label">캔버스: 기기 배율에 맞춘 선명도, 좌표는 CSS 픽셀(WWS.canvas + WWS.loop)</p>
+          <canvas class="kit-canvas" id="kit-canvas" aria-label="재생 시각에 따라 달이 지나가는 캔버스 견본" role="img"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="kit-sec" aria-labelledby="k-chart">
+      <h2 class="section-title" id="k-chart">그래프 — 값 읽기</h2>
+      <div class="kit-body">
+        <figure class="chart" aria-labelledby="kit-fig-chart">
+          <div class="chart__head">
+            <figcaption class="figcap" id="kit-fig-chart"><span class="figcap__no" data-fig></span><span class="figcap__name">읽는 그래프</span><span class="figcap__note">위의 “곡선의 세기”를 움직이면 직전 곡선이 남습니다</span><span class="badge">개념 모델</span></figcaption>
+          </div>
+          <div class="chart__plot" id="kit-chart" aria-label="견본 그래프 값 읽기" aria-describedby="kit-chart-help"></div>
+          <p class="visually-hidden" id="kit-chart-help">좌우 방향키로 15분씩, Shift와 함께 누르면 1시간씩 옮깁니다. Home과 End는 양 끝, Esc는 닫기입니다.</p>
+          <div class="chart__foot">
+            <ul class="legend" aria-label="그래프 범례">
+              <li><span class="key key--line" style="--tone: var(--d-clock)"></span>몸시계</li>
+              <li><span class="key key--line" style="--tone: var(--d-adenosine)"></span>아데노신</li>
+              <li><span class="key key--ref"></span>기준</li>
+              <li><span class="key key--band" style="--tone: var(--d-wake)"></span>구간(chart.band)</li>
+              <li id="kit-legend-ghost" hidden><span class="key key--ghost" style="--tone: var(--d-clock)"></span>바꾸기 직전</li>
+            </ul>
+            <details class="fold"><summary>표로 보기</summary><div class="fold__body"><table class="datatable" id="kit-table"></table></div></details>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="kit-sec" aria-labelledby="k-play">
+      <h2 class="section-title" id="k-play">재생 · 문지르기 · 수면 단계</h2>
+      <div class="kit-body">
+        <figure class="chart" aria-labelledby="kit-fig-hyp">
+          <div class="chart__head">
+            <figcaption class="figcap" id="kit-fig-hyp"><span class="figcap__no" data-fig></span><span class="figcap__name">하룻밤</span><span class="figcap__note">세로선(chart.nowLine)을 끌거나 재생 막대를 쓰면 같은 시각이 움직입니다. 빈 점선 틀은 견주는 밤의 렘수면이 있었을 자리(slots)</span><span class="badge">개념 모델</span></figcaption>
+          </div>
+          <div class="chart__plot" id="kit-hyp" aria-label="지금 시각" aria-describedby="kit-hyp-help"></div>
+          <p class="visually-hidden" id="kit-hyp-help">좌우 방향키로 5분씩, Shift와 함께 누르면 1시간씩 시각을 옮깁니다.</p>
+          <div class="transport" id="kit-transport">
+            <button class="transport__play" type="button" data-play><span class="transport__icon" aria-hidden="true"></span><span data-play-word>재생</span></button>
+            <input class="transport__scrub" type="range" data-scrub aria-label="시각">
+            <!-- 시각은 프레임마다 바뀐다. output(라이브 영역)이면 보조기기가 쉬지 않고 읽는다. 같은 값이 문지르기의 aria-valuetext에 있다 -->
+            <span class="transport__time num" data-time aria-hidden="true"></span>
+            <div class="seg" role="radiogroup" aria-label="재생 속도" data-rate>
+              <label><input type="radio" name="kit-rate" value="1" checked><span>1배</span></label>
+              <label><input type="radio" name="kit-rate" value="2"><span>2배</span></label>
+              <label><input type="radio" name="kit-rate" value="4"><span>4배</span></label>
+            </div>
+          </div>
+          <div class="chart__foot">
+            <ul class="legend" aria-label="수면 단계 범례">
+              <li><span class="key key--band" style="--tone: var(--stage-rem)"></span>렘수면</li>
+              <li><span class="key key--band" style="--tone: var(--stage-deep)"></span>깊은 잠(N3)</li>
+              <li><span class="key key--ref"></span>견주는 밤의 렘수면 자리</li>
+            </ul>
+            <details class="fold"><summary>표로 보기</summary><div class="fold__body"><table class="datatable" id="kit-hyp-table"></table></div></details>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="tries" aria-labelledby="k-tries">
+      <h2 class="section-title" id="k-tries">해보기 · 알게 되는 것</h2>
+      <ol class="tries__list">
+        <li class="try">
+          <h3 class="try__title">명제는 명조로 적는다</h3>
+          <p class="try__text">설명은 한 줄이 한글 서른여덟 자를 넘지 않습니다. 단추를 누르면 장면이 그 상태가 되고, 봐야 할 주석과 수치가 잠깐 짚이며, 그것이 화면 밖이면 그리로 굴러갑니다(WWS.bindTry).</p>
+          <button class="btn try__btn" type="button" id="kit-try" aria-pressed="false"><span class="try__do">해보기</span><span>세기를 100%로</span></button>
+        </li>
+        <li class="try">
+          <h3 class="try__title">둘째 줄도 같은 격자에 앉는다</h3>
+          <p class="try__text">명제 | 설명 | 단추의 세 칸입니다. 1180px 아래에서는 두 칸, 900px 아래에서는 한 칸이 됩니다.</p>
+          <button class="btn try__btn" type="button" aria-pressed="true"><span class="try__do">해보기</span><span>눌린 상태</span></button>
+        </li>
+      </ol>
+    </section>
+
+    <section class="notes" aria-labelledby="k-notes">
+      <h2 class="section-title" id="k-notes">이 화면의 수치에 대하여</h2>
+      <div class="notes__grid">
+        <div class="notes__item">
+          <h3><span class="badge">개념 모델</span></h3>
+          <p>시뮬레이터의 숫자는 체감을 위해 조정한 값이지 연구 수치가 아닙니다.</p>
+        </div>
+        <div class="notes__item">
+          <h3><span class="badge badge--sourced">출처 있는 데이터</span></h3>
+          <p>출처가 있는 데이터와 한 화면에 놓을 때는 캡션에 출처와 “시뮬레이터 수치와 별개”임을 적습니다.</p>
+        </div>
+        <div class="notes__item notes__item--wide">
+          <h3><span class="badge badge--ref">참고</span></h3>
+          <ul class="sources">
+            <li>Walker, <i>Why We Sleep</i>, 2017</li>
+            <li>Tefft, <i>AAA Foundation for Traffic Safety</i>, 2016</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="reading" style="margin-top: 48px" aria-labelledby="k-reading">
+      <h2 class="section-title" id="k-reading">읽는 페이지</h2>
+      <div class="reading__body prose">
+        <p>읽는 페이지(07)는 무대 없이 제목부와 본문으로 짭니다. 본문은 해보기와 같은 격자에 앉고, 한 줄 길이는 한글 서른여덟 자 안팎입니다.</p>
+        <p class="keep-together">인쇄하면 헤더와 조작 요소는 빠지고, 밝은 종이 위의 잉크만 남습니다. 쪽이 갈리면 안 되는 묶음에는 <span class="num">.keep-together</span>를 답니다.</p>
+        <p class="no-print"><button class="btn" type="button">인쇄에서 빠지는 단추</button></p>
+      </div>
+    </section>
+  </main>
+
+  <footer data-site-footer></footer>
+
+  <script src="../nav.js?v=2"></script>
+  <script src="../shared.js?v=2"></script>
+  <script src="kit.js?v=2"></script>
+</body>
+</html>

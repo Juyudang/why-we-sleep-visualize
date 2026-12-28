@@ -1,890 +1,989 @@
-// ── 시간축 ────────────────────────────────────────────────
-// 22시(취침 1시간 전)에서 새벽 4시까지. 24를 넘는 시각은 25, 26… 으로 이어 센다.
-const night = { start: 22, bedtime: 23, end: 28 };
-const stepHours = 1 / 60;
+/* 06 밤에는 선선하게 — 옆에서 본 침실, 열화상으로 그린 사람, 하룻밤의 심부 온도.
+   모델(수식과 상수)은 옛 화면에서 한 글자도 바꾸지 않고 옮겼다. 화면은 처음부터 다시 지었다. */
+(function () {
+  "use strict";
 
-// ── 하루주기 심부 온도 ────────────────────────────────────
-// 저녁부터 새벽까지 내려가는 S자. peak−floor = 0.8도이고, 여기에 열 방출로 더 깎여
-// 22시 대비 최대 1도쯤 떨어진다 — 책이 말하는 "1도"가 이 낙폭이다.
-const circadian = { peak: 37.05, floor: 36.25, mid: 23.9, width: 1.05 };
+  const WWS = window.WWS;
+  if (!WWS || !(WWS.version >= 2)) {
+    console.error("공용 스크립트(shared.js)가 옛 버전입니다. 강제 새로고침(Cmd+Shift+R 또는 Ctrl+Shift+R)을 해 주세요.");
+    return;
+  }
+  const clamp = WWS.clamp;
 
-// 22시의 심부 온도. 모든 낙폭은 이 값을 기준으로 잰다.
-const startCore = 37.0;
+  /* ── 튜닝 상수: 모델 ───────────────────────────────────────────────
+     체온 조절 연구의 경향을 옮긴 개념 모델이다. 책에서 온 숫자는 idealRoom(18.3도)과 nightGoal(1도) 둘뿐이고,
+     나머지는 장면이 의도한 대로 굴러가게 하려고 정한 값이다. 검증 벡터가 이 값들에 묶여 있다. */
+  const night = { start: 22, bedtime: 23, end: 28 };
+  const stepHours = 1 / 60;
 
-// 심부 온도가 하루주기 곡선에서 벗어날 수 있는 폭.
-// dip    : 열이 잘 빠질 때 곡선보다 더 내려갈 수 있는 몫 (잠들 무렵의 급강하)
-// hot    : 열이 안 빠질 때 곡선 위에 떠 있는 몫 (더운 방에서 심부가 안 내려가는 몫)
-// preDip : 눕기 전에 내려갈 수 있는 한계. 서서 움직이는 동안에는 몸이 체온을 붙잡으므로
-//          목욕을 해도 이만큼까지만 떨어진다. 이 뚜껑이 없으면 목욕하고 한 시간 서 있는 것만으로
-//          이미 다 식어 버려서, 누운 뒤의 변화가 안 보인다.
-const drift = { dip: 0.45, hot: 0.42, reserveSpan: 1.6, preDip: 0.2 };
+  // 하루주기가 끌고 가는 심부 온도의 목표. 23:54 무렵을 중심으로 내려간다
+  const circadian = { peak: 37.05, floor: 36.25, mid: 23.9, width: 1.05 };
+  const startCore = 37.0;
+  // 누운 뒤 심부가 목표에서 벗어날 수 있는 폭: 열을 넉넉히 버리면 아래로, 못 버리면 위로
+  const drift = { dip: 0.45, hot: 0.42, reserveSpan: 1.6, preDip: 0.2 };
+  const coolRate = 3;
+  const rateCap = { fall: 1.5, rise: 0.9 };
+  // 누운 몸이 내보내야 하는 열(= 열 방출 100%). 깨어 움직이는 동안은 그 wakeLoad배다
+  const needed = 0.42;
+  const wakeLoad = 1.9;
 
-// 열수지. load(내보내야 할 열)보다 dump(내보내는 능력)가 크면 심부가 내려간다.
-// coolRate는 그 차이 1당 시간당 몇 도인지. 이상적인 조건에서 약 1.8도/시가 나오도록 잡았다.
-const coolRate = 3;
-// 심부 온도가 시간당 움직일 수 있는 한계(도/시). 실제 몸도 이보다 빠르게는 안 변한다.
-// 이 뚜껑이 없으면 아주 좋은 조건에서 몇 분 만에 다 식어 버려 곡선이 계단처럼 꺾인다.
-const rateCap = { fall: 1.5, rise: 0.9 };
-const needed = 0.42;
-// 취침 전에는 서서 움직이므로 내보내야 할 열이 더 많다. 그래서 샤워를 해도 눕기 전까지는 잘 안 내려간다.
-const wakeLoad = 1.9;
+  const seasons = {
+    spring: { label: "봄·가을", outdoor: 14, defaultRoom: 22, pull: 0.3 },
+    summer: { label: "한여름", outdoor: 26, defaultRoom: 28, pull: 0.35 },
+    winter: { label: "한겨울", outdoor: 0, defaultRoom: 20, pull: 0.14 },
+  };
+  // 선풍기는 바람(airflow)만 바꾸고, 에어컨만 방을 설정 온도로 빨리 끌고 간다(roomTau)
+  const cooling = {
+    none: { label: "없음", airflow: 1, roomTau: 3.2 },
+    fan: { label: "선풍기", airflow: 1.42, roomTau: 3.2 },
+    ac: { label: "에어컨", airflow: 1.16, roomTau: 0.65 },
+  };
+  const outfits = {
+    bare: { label: "속옷 차림", insul: 0.06 },
+    light: { label: "반팔 반바지", insul: 0.14 },
+    pajama: { label: "긴팔 잠옷", insul: 0.24 },
+    fleece: { label: "기모 수면잠옷", insul: 0.34 },
+  };
+  const beddings = {
+    sheet: { label: "홑이불", insul: 0.16 },
+    summer: { label: "여름 이불", insul: 0.3 },
+    winter: { label: "겨울 이불", insul: 0.46 },
+  };
+  const maxInsul = 0.85;
+  const showers = {
+    none: { label: "안 함", boost: 0, heat: 0 },
+    cool: { label: "미지근한 샤워", boost: 0.16, heat: 0.03 },
+    warm: { label: "따뜻한 샤워", boost: 0.3, heat: 0.12 },
+    bath: { label: "따뜻한 목욕", boost: 0.44, heat: 0.26 },
+  };
+  const showerCurve = { rise: 12, fall: 110, peak: 0.7, heatFall: 22 };
+  const vaso = { base: 0.26, gain: 0.54, mid: 23.2, width: 0.72 };
+  const gate = { coldFloor: 6, coldFull: 16, min: 0.18, warmStart: 24, warmSpan: 8, warmMax: 0.25 };
+  const skinMix = { neutral: 34, distalBase: 0.2, distalGain: 0.55, proxBase: 0.56, proxGain: 0.18 };
+  const heatPaths = {
+    refGap: 9, trunkBase: 0.45, distalW: 0.62, trunkW: 0.55, sweatW: 0.3,
+    sweatStart: 26.5, sweatSpan: 6, coveredHands: 0.75, coveredAir: 0.45,
+  };
+  const comfort = {
+    sweatWeight: 0.8, coldStart: 17, coldSpan: 9, coldWeight: 0.9,
+    airflowRelief: 0.9, dropPenalty: 0.35, wakeGain: 1.6,
+  };
+  const onsetDrop = 0.55;
+  const nightGoal = 1;
+  const idealRoom = 18.3;
 
-// ── 계절 ──────────────────────────────────────────────────
-// outdoor : 바깥 기온. pull은 밤새 방 온도가 바깥쪽으로 끌려가는 비율이다.
-//           겨울에 pull이 작은 것은 난방과 단열이 붙잡아 주기 때문이다.
-const seasons = {
-  spring: { label: "봄·가을", outdoor: 14, defaultRoom: 22, pull: 0.3 },
-  summer: { label: "한여름", outdoor: 26, defaultRoom: 28, pull: 0.35 },
-  winter: { label: "한겨울", outdoor: 0, defaultRoom: 20, pull: 0.14 },
-};
+  const defaults = {
+    season: "spring", roomStart: 22, cooling: "none", acSet: 24,
+    outfit: "light", bedding: "summer", shower: "none", showerBefore: 60, handsOut: true,
+  };
+  // 회색 비교선: 책의 침실 온도(18.3도)에 한 시간 전 목욕을 더한 밤. 슬라이더로는 18.3을 만들 수 없어 따로 둔다
+  const idealSettings = {
+    season: "spring", roomStart: idealRoom, cooling: "none", acSet: 24,
+    outfit: "light", bedding: "summer", shower: "bath", showerBefore: 60, handsOut: true,
+  };
 
-// ── 냉방 ──────────────────────────────────────────────────
-// airflow : 피부 위의 공기층을 벗겨내는 정도. 방 온도를 바꾸지 않고 사람만 식힌다.
-// roomTau : 방 온도가 목표에 닿는 시간 상수(시간). 에어컨만 방 자체를 끌고 간다.
-const cooling = {
-  none: { label: "없음", airflow: 1, roomTau: 3.2 },
-  fan: { label: "선풍기", airflow: 1.42, roomTau: 3.2 },
-  ac: { label: "에어컨", airflow: 1.16, roomTau: 0.65 },
-};
+  /* ── 튜닝 상수: 해보기 ─────────────────────────────────────────────
+     상태 '전체'를 건다. 설명 문장에 적힌 숫자(44분 · 99분 · 113분 · 54분 · 17분 · 30분 · 89분)는 이 상태들의 결과다.
+     에어컨 장면은 방이 설정보다 더운 조건(한여름 28도, 24도 설정)에서만 쓴다 — 설정이 방보다 높으면 모델은 방을 데운다. */
+  const summerNight = Object.assign({}, defaults, { season: "summer", roomStart: 28 });
+  const winterNight = Object.assign({}, defaults, { season: "winter", roomStart: 12 });
+  const presets = {
+    base: defaults,
+    tuck: Object.assign({}, defaults, { handsOut: false }),
+    summer: summerNight,
+    fan: Object.assign({}, summerNight, { cooling: "fan" }),
+    ac: Object.assign({}, summerNight, { cooling: "ac", acSet: 24 }),
+    bathEarly: Object.assign({}, defaults, { shower: "bath", showerBefore: 60 }),
+    bathLate: Object.assign({}, defaults, { shower: "bath", showerBefore: 0 }),
+    winter: winterNight,
+    winterTuck: Object.assign({}, winterNight, { handsOut: false }),
+  };
 
-// ── 옷과 이불 ─────────────────────────────────────────────
-// insul은 피부 바깥에 갇히는 공기층. 둘을 더한 값이 클수록 이불 속이 피부 온도에 가까워지고,
-// 그러면 내보낼 곳이 없어진다.
-const outfits = {
-  bare: { label: "속옷 차림", insul: 0.06 },
-  light: { label: "반팔 반바지", insul: 0.14 },
-  pajama: { label: "긴팔 잠옷", insul: 0.24 },
-  fleece: { label: "기모 수면잠옷", insul: 0.34 },
-};
+  /* ── 튜닝 상수: 화면 ─────────────────────────────────────────────── */
+  const nightSeconds = 18;           // 1배속으로 한 밤(22시~새벽 4시)이 지나가는 시간
+  const ghostHoldMs = 6000;          // 바꾸기 직전의 밤을 붙들어 두는 시간
+  const scrubBigStep = 0.5;          // Shift + 방향키 한 칸(시간)
+  const wakeEyesHours = 8 / 60;      // 밤중에 깬 뒤 눈을 뜨고 있는 시간(그림용)
+  const tryShowHour = 24;            // 해보기를 눕기 전 시각에 누르면 자정으로 옮겨 누운 모습을 보인다
+  // 아지랑이는 손발 경로의 몫(내보내야 하는 열 대비)만 따른다. from 아래는 안 보이고 from + span 에서 가장 진하다
+  const plume = { from: 0.3, span: 1.4, noteFrom: 0.5 };
+  const pathsMax = 4.4;              // 몫 막대의 오른쪽 끝: 내보내야 하는 열의 440%. 조절의 모든 조합(39,600가지)에서 가장 큰 값이 425%다
+  const marks = { steamFull: 0.12, sweatFull: 0.4, chillFull: 0.4 };
+  // 이불(장면 좌표). footOut 은 정강이, footIn 은 발끝 너머다. 누운 몸의 윗선(lieTop)을 따라 덮인다
+  const duvet = {
+    headX: 374, footOut: 724, footIn: 826, bedTop: 300, slideMs: 380, flatLift: 1.3, cuffLean: 14, cuffWidth: 15, corner: 13,
+    loft: { sheet: 3, summer: 8, winter: 15 },
+    hem: { sheet: 352, summer: 358, winter: 364 },
+    puff: { sheet: [0, 60], summer: [1.6, 86], winter: [3.6, 54] },   // [봉긋한 높이, 누빔 간격]
+  };
+  const lieTop = [[372, 243], [386, 230], [406, 219], [428, 216], [460, 220], [494, 228], [556, 236], [634, 245], [666, 249],
+    [706, 259], [746, 267], [760, 250], [772, 234], [786, 222], [800, 219], [810, 226], [812, 256], [816, 286], [824, 300]];
+  const armTop = [[378, 244], [408, 237], [440, 252], [472, 266], [502, 250], [532, 233], [572, 221], [590, 228], [594, 242]];
+  // 옷: 덮는 범위(장면 좌표)와 누르는 진하기. 누운 그림은 가로(x), 앉은 그림은 세로(y)로 잰다
+  const wearMap = {
+    bare: { top: false, tint: 0.12, lieSleeve: 0, lieLeg: 50, sitSleeve: 0, sitLeg: 28 },
+    light: { top: true, tint: 0.14, lieSleeve: 54, lieLeg: 100, sitSleeve: 64, sitLeg: 42 },
+    pajama: { top: true, tint: 0.2, lieSleeve: 156, lieLeg: 224, sitSleeve: 150, sitLeg: 110 },
+    fleece: { top: true, tint: 0.32, lieSleeve: 156, lieLeg: 224, sitSleeve: 150, sitLeg: 110 },
+  };
+  const views = { full: { x: 0, y: 0, width: 1000, height: 440 }, narrow: { x: 226, y: 20, width: 740, height: 420 } };
+  const pinsAt = {
+    full: { duvet: { x: 640, y: 420, align: "start" }, window: { x: 300, y: 26, align: "start" }, ac: { x: 954, y: 26, align: "end" }, fan: { x: 950, y: 176, align: "end" } },
+    narrow: { duvet: { x: 648, y: 424, align: "start" }, window: { x: 375, y: 108 }, ac: { x: 879, y: 65 }, fan: { x: 908, y: 300 } },
+  };
+  const pinDotBelowScale = 0.6;      // 전체 그림이 이보다 작게 그려지면 에어컨 · 선풍기 이름표를 점으로 바꾼다
+  const thermoAt = { x: 127, y: 299 };
+  const thermoMinScale = 0.66;       // 그림이 이보다 작게 그려지면 온도계를 협탁에서 왼쪽 아래 모서리로 옮긴다
+  // 주석 "손발은 방열판이다": 넉넉하면 두 아지랑이 사이에서 발 쪽을 가리키고(side), 좁으면 두 아지랑이 위에 얹는다(over)
+  const noteAt = { side: { x: 772, y: 186 }, over: { x: 680, y: 124 }, sideFromScale: 0.84, hideBelowScale: 0.6 };
+  // 세로 범위는 조절의 모든 조합에서 나온 값(심부 35.82~37.26도, 방 10.6~32.0도)을 담는다
+  const chartSize = { height: 348, narrowHeight: 318, narrowBelow: 560, roomBand: 52, roomGap: 30, coreMin: 35.7, coreMax: 37.4, roomMin: 8, roomMax: 34 };
+  const tryAgainst = { fan: "summer", ac: "summer", bathLate: "bathEarly", winterTuck: "winter" };
+  const roomValueInset = 44;         // 방 온도 선 양 끝의 값 글자("22.0°")가 차지하는 폭
+  const offReason = { ac: "에어컨일 때만 쓰임", before: "씻을 때만 쓰임" };
 
-const beddings = {
-  sheet: { label: "홑이불", insul: 0.16 },
-  summer: { label: "여름 이불", insul: 0.3 },
-  winter: { label: "겨울 이불", insul: 0.46 },
-};
+  /* ── 모델 ───────────────────────────────────────────────────────── */
+  function circadianTarget(hour) {
+    const span = circadian.peak - circadian.floor;
+    return circadian.floor + span / (1 + Math.exp((hour - circadian.mid) / circadian.width));
+  }
+  function vasoBase(hour) {
+    return vaso.base + vaso.gain / (1 + Math.exp(-(hour - vaso.mid) / vaso.width));
+  }
+  function showerHour(s) { return night.bedtime - s.showerBefore / 60; }
+  // 따뜻한 물은 혈관을 먼저 연다(빨리 오르고 천천히 꺼진다)
+  function showerBoost(hour, s) {
+    const spec = showers[s.shower];
+    if (spec.boost === 0) return 0;
+    const minutes = (hour - showerHour(s)) * 60;
+    if (minutes < 0) return 0;
+    const shape = (1 - Math.exp(-minutes / showerCurve.rise)) * Math.exp(-minutes / showerCurve.fall);
+    return (spec.boost * shape) / showerCurve.peak;
+  }
+  // 씻은 직후에는 몸에 들어온 열이 남는다. 그래서 눕기 직전보다 한 시간 전이 낫다
+  function showerHeat(hour, s) {
+    const spec = showers[s.shower];
+    if (spec.heat === 0) return 0;
+    const minutes = (hour - showerHour(s)) * 60;
+    if (minutes < 0) return 0;
+    return spec.heat * Math.exp(-minutes / showerCurve.heatFall);
+  }
+  function gradient(delta) { return clamp(delta / heatPaths.refGap, 0, 1.6); }
+  // 에어컨만 방을 설정 온도로 끌고 간다. 그 밖에는 바깥 기온 쪽으로 조금 끌려갈 뿐이다
+  function roomTargetOf(s) {
+    const season = seasons[s.season];
+    if (s.cooling === "ac") return s.acSet;
+    return s.roomStart + (season.outdoor - s.roomStart) * season.pull;
+  }
 
-const maxInsul = 0.85;
+  function simulate(settings) {
+    const cool = cooling[settings.cooling];
+    const wear = outfits[settings.outfit].insul;
+    const covered = clamp(wear + beddings[settings.bedding].insul, 0, maxInsul);
+    const roomTarget = roomTargetOf(settings);
 
-// ── 샤워 ──────────────────────────────────────────────────
-// boost : 말단 혈관이 열리는 몫 (피가 표면으로 올라온다)
-// heat  : 몸에 들어온 열 자체. 씻은 직후에는 심부 온도가 오히려 잠깐 올라간다.
-const showers = {
-  none: { label: "안 함", boost: 0, heat: 0 },
-  cool: { label: "미지근한 샤워", boost: 0.16, heat: 0.03 },
-  warm: { label: "따뜻한 샤워", boost: 0.3, heat: 0.12 },
-  bath: { label: "따뜻한 목욕", boost: 0.44, heat: 0.26 },
-};
+    let room = settings.roomStart;
+    let coreBase = startCore;
+    let arousalDebt = 0;
+    const samples = [];
+    const wakeHours = [];
+    let onsetHour = null;
 
-// 확장 곡선은 (1−e^−m/rise)·e^−m/fall 꼴이다. rise가 짧고 fall이 길어
-// 씻고 25분쯤 뒤에 정점을 찍고 두 시간에 걸쳐 사그라든다.
-// peak은 그 정점의 크기라, 이 값으로 나눠 boost가 곧 정점 높이가 되게 한다.
-const showerCurve = { rise: 12, fall: 110, peak: 0.7, heatFall: 22 };
+    // 시각은 반드시 누적 덧셈으로 센다(22 + i/60 이 아니다). 옛 화면의 부동소수 오차까지 같아야
+    // "눕는 분(표본 60)"과 잠든 분이 같은 표본에 떨어진다. 표본은 361개다.
+    for (let hour = night.start; hour <= night.end + 1e-9; hour += stepHours) {
+      const inBed = hour >= night.bedtime - 1e-9;
+      const insul = inBed ? covered : wear;
+      const handsOut = inBed ? settings.handsOut : true;
 
-// ── 말단 혈관 확장 ────────────────────────────────────────
-// 저녁이 깊어지면 저절로 열린다. 여기에 샤워가 얹히고, 방이 추우면 반대로 닫힌다.
-const vaso = { base: 0.26, gain: 0.54, mid: 23.2, width: 0.72 };
+      const core = coreBase + showerHeat(hour, settings);
+      const ambCovered = room + insul * (skinMix.neutral - room);
+      const ambDistal = handsOut ? room : ambCovered;
 
-// 추울 때의 수축. coldFull 이상에서는 영향이 없고, coldFloor까지 내려가면 min까지 닫힌다.
-// warm 쪽은 더울 때 저절로 더 열리는 몫이다 (열을 내보내려는 시도이지만 내보낼 곳이 없다).
-const gate = { coldFloor: 6, coldFull: 16, min: 0.18, warmStart: 24, warmSpan: 8, warmMax: 0.25 };
+      // 손발 혈관: 추우면 닫히고(cold), 이불 속이 더우면 조금 더 열린다(warm)
+      const cold = clamp((ambDistal - gate.coldFloor) / (gate.coldFull - gate.coldFloor), gate.min, 1);
+      const warm = clamp((ambCovered - gate.warmStart) / gate.warmSpan, 0, gate.warmMax);
+      const perfusion = clamp(vasoBase(hour) * cold + showerBoost(hour, settings) + warm, 0, 1);
 
-// ── 피부 온도 ─────────────────────────────────────────────
-// 피부는 심부와 주변 공기 사이 어딘가에 선다. 혈관이 열릴수록 심부 쪽으로 끌려간다.
-// neutral은 이불 속 공기가 수렴하는 온도 — 사람 피부 온도다.
-const skinMix = { neutral: 34, distalBase: 0.2, distalGain: 0.55, proxBase: 0.56, proxGain: 0.18 };
+      const distal = ambDistal + (core - ambDistal) * (skinMix.distalBase + skinMix.distalGain * perfusion);
+      const prox = ambCovered + (core - ambCovered) * (skinMix.proxBase + skinMix.proxGain * perfusion);
 
-// ── 열이 빠져나가는 세 경로 ───────────────────────────────
-// distal : 손발. 혈관이 열려 있고 이불 밖으로 나와 있을 때 가장 크다.
-// trunk  : 몸통. 이불이 두꺼울수록 막힌다.
-// sweat  : 땀. 방이 더워지면 열리는 마지막 통로인데, 이건 열은 빼도 잠은 깨운다(discomfort 참고).
-// refGap : 피부와 주변 공기의 온도차 몇 도를 "충분한 기울기 1"로 볼지.
-const heatPaths = {
-  refGap: 9,
-  trunkBase: 0.45,
-  distalW: 0.62,
-  trunkW: 0.55,
-  sweatW: 0.3,
-  sweatStart: 26.5,
-  sweatSpan: 6,
-  coveredHands: 0.75,
-  coveredAir: 0.45,
-};
+      const airflow = 1 + (cool.airflow - 1) * (handsOut ? 1 : heatPaths.coveredAir);
+      const distalPath = perfusion * gradient(distal - ambDistal) * airflow * (handsOut ? 1 : heatPaths.coveredHands);
+      const trunkPath = heatPaths.trunkBase * gradient(prox - ambCovered) * (1 - insul * 0.5);
+      const sweatRaw = clamp((ambCovered - heatPaths.sweatStart) / heatPaths.sweatSpan, 0, 1);
+      const dump = heatPaths.distalW * distalPath + heatPaths.trunkW * trunkPath + heatPaths.sweatW * sweatRaw * airflow;
 
-// ── 불쾌감 ────────────────────────────────────────────────
-// 땀과 시린 발은 열수지와 별개로 잠을 막는다.
-// dropPenalty는 "불쾌하면 같은 낙폭으로도 못 잠든다"는 몫이고,
-// wakeGain은 자는 동안 쌓인 불쾌감이 각성 한 번으로 터지는 속도다.
-const comfort = {
-  sweatWeight: 0.8,
-  coldStart: 17,
-  coldSpan: 9,
-  coldWeight: 0.9,
-  airflowRelief: 0.9,
-  dropPenalty: 0.35,
-  wakeGain: 1.6,
-};
+      // 땀은 열은 빼지만 잠은 깨운다. 바람은 그 불쾌감을 덜어 준다
+      const coldStress = handsOut ? clamp((comfort.coldStart - ambDistal) / comfort.coldSpan, 0, 1) : 0;
+      const relief = clamp(1 - (airflow - 1) * comfort.airflowRelief, 0.3, 1);
+      const discomfort = clamp(sweatRaw * comfort.sweatWeight * relief + coldStress * comfort.coldWeight, 0, 1.2);
 
-// 잠드는 문턱. 밤 전체의 목표(−1도)와는 다른 값이라 차트에 둘 다 그린다.
-const onsetDrop = 0.55;
-const nightGoal = 1;
-
-// 책이 말하는 이상적인 침실 온도.
-const idealRoom = 18.3;
-
-// 비교선으로 쓰는 이상적인 조건. 사용자 설정과 무관하게 한 번만 계산한다.
-const idealSettings = {
-  season: "spring",
-  roomStart: idealRoom,
-  cooling: "none",
-  acSet: 24,
-  outfit: "light",
-  bedding: "summer",
-  shower: "bath",
-  showerBefore: 60,
-  handsOut: true,
-};
-
-// ── 모델 ──────────────────────────────────────────────────
-
-function circadianTarget(hour) {
-  const span = circadian.peak - circadian.floor;
-  return circadian.floor + span / (1 + Math.exp((hour - circadian.mid) / circadian.width));
-}
-
-function vasoBase(hour) {
-  return vaso.base + vaso.gain / (1 + Math.exp(-(hour - vaso.mid) / vaso.width));
-}
-
-function showerHour(settings) {
-  return night.bedtime - settings.showerBefore / 60;
-}
-
-function showerBoost(hour, settings) {
-  const spec = showers[settings.shower];
-  if (spec.boost === 0) return 0;
-  const minutes = (hour - showerHour(settings)) * 60;
-  if (minutes < 0) return 0;
-  const shape = (1 - Math.exp(-minutes / showerCurve.rise)) * Math.exp(-minutes / showerCurve.fall);
-  return (spec.boost * shape) / showerCurve.peak;
-}
-
-// 씻고 난 직후 몸에 남은 열. 목욕 직후 바로 누우면 심부가 오히려 잠깐 올라간다.
-function showerHeat(hour, settings) {
-  const spec = showers[settings.shower];
-  if (spec.heat === 0) return 0;
-  const minutes = (hour - showerHour(settings)) * 60;
-  if (minutes < 0) return 0;
-  return spec.heat * Math.exp(-minutes / showerCurve.heatFall);
-}
-
-function gradient(delta) {
-  return clamp(delta / heatPaths.refGap, 0, 1.6);
-}
-
-// 냉방을 끄면 방은 밤새 바깥 기온 쪽으로 끌려간다. 에어컨만 방 자체를 설정 온도로 끌고 간다.
-function roomTargetOf(settings) {
-  const season = seasons[settings.season];
-  if (settings.cooling === "ac") return settings.acSet;
-  return settings.roomStart + (season.outdoor - settings.roomStart) * season.pull;
-}
-
-function simulate(settings) {
-  const cool = cooling[settings.cooling];
-  const wear = outfits[settings.outfit].insul;
-  const covered = clamp(wear + beddings[settings.bedding].insul, 0, maxInsul);
-  const roomTarget = roomTargetOf(settings);
-
-  let room = settings.roomStart;
-  let coreBase = startCore;
-  let arousalDebt = 0;
-
-  const samples = [];
-  const wakeHours = [];
-  let onsetHour = null;
-
-  for (let hour = night.start; hour <= night.end + 1e-9; hour += stepHours) {
-    const inBed = hour >= night.bedtime - 1e-9;
-    // 눕기 전에는 이불이 없고 손발도 늘 나와 있다.
-    const insul = inBed ? covered : wear;
-    const handsOut = inBed ? settings.handsOut : true;
-
-    const core = coreBase + showerHeat(hour, settings);
-    const ambCovered = room + insul * (skinMix.neutral - room);
-    const ambDistal = handsOut ? room : ambCovered;
-
-    const cold = clamp((ambDistal - gate.coldFloor) / (gate.coldFull - gate.coldFloor), gate.min, 1);
-    const warm = clamp((ambCovered - gate.warmStart) / gate.warmSpan, 0, gate.warmMax);
-    const perfusion = clamp(vasoBase(hour) * cold + showerBoost(hour, settings) + warm, 0, 1);
-
-    const distal = ambDistal + (core - ambDistal) * (skinMix.distalBase + skinMix.distalGain * perfusion);
-    const prox = ambCovered + (core - ambCovered) * (skinMix.proxBase + skinMix.proxGain * perfusion);
-
-    const airflow = 1 + (cool.airflow - 1) * (handsOut ? 1 : heatPaths.coveredAir);
-    const distalPath =
-      perfusion * gradient(distal - ambDistal) * airflow * (handsOut ? 1 : heatPaths.coveredHands);
-    const trunkPath = heatPaths.trunkBase * gradient(prox - ambCovered) * (1 - insul * 0.5);
-    const sweatRaw = clamp((ambCovered - heatPaths.sweatStart) / heatPaths.sweatSpan, 0, 1);
-    const dump =
-      heatPaths.distalW * distalPath + heatPaths.trunkW * trunkPath + heatPaths.sweatW * sweatRaw * airflow;
-
-    const coldStress = handsOut ? clamp((comfort.coldStart - ambDistal) / comfort.coldSpan, 0, 1) : 0;
-    // 바람이 지나가면 같은 땀이라도 덜 불쾌하다. 선풍기가 방을 못 식히면서도 잠을 돕는 이유다.
-    const relief = clamp(1 - (airflow - 1) * comfort.airflowRelief, 0.3, 1);
-    const discomfort = clamp(sweatRaw * comfort.sweatWeight * relief + coldStress * comfort.coldWeight, 0, 1.2);
-
-    const drop = startCore - core;
-    if (inBed && onsetHour === null && drop >= onsetDrop + discomfort * comfort.dropPenalty) {
-      onsetHour = hour;
-    }
-    const asleep = onsetHour !== null && hour >= onsetHour;
-
-    // 자는 동안 불쾌감이 쌓이다 한 번씩 각성으로 터진다.
-    if (asleep) {
-      arousalDebt += discomfort * comfort.wakeGain * stepHours;
-      if (arousalDebt >= 1) {
-        arousalDebt -= 1;
-        wakeHours.push(hour);
+      const drop = startCore - core;
+      if (inBed && onsetHour === null && drop >= onsetDrop + discomfort * comfort.dropPenalty) onsetHour = hour;
+      const asleep = onsetHour !== null && hour >= onsetHour;
+      if (asleep) {
+        arousalDebt += discomfort * comfort.wakeGain * stepHours;
+        if (arousalDebt >= 1) { arousalDebt -= 1; wakeHours.push(hour); }
       }
+
+      samples.push({
+        hour, core, room, distal, prox, perfusion, dump, discomfort, drop, asleep,
+        // 아래는 화면이 읽으려고 덧붙인 것이다. 위의 값을 만드는 데에는 쓰이지 않는다
+        inBed,
+        handsOut,
+        threshold: onsetDrop + discomfort * comfort.dropPenalty,
+        byDistal: heatPaths.distalW * distalPath,
+        byTrunk: heatPaths.trunkW * trunkPath,
+        bySweat: heatPaths.sweatW * sweatRaw * airflow,
+        sweatPart: sweatRaw * comfort.sweatWeight * relief,
+        coldPart: coldStress * comfort.coldWeight,
+        load: needed * (inBed ? 1 : wakeLoad),
+      });
+
+      const load = needed * (inBed ? 1 : wakeLoad);
+      const reserve = clamp((dump - load) / (load * drift.reserveSpan), 0, 1);
+      const deficit = clamp(1 - dump / load, 0, 1);
+      const target = circadianTarget(hour);
+      const rate = clamp(coolRate * (load - dump), -rateCap.fall, rateCap.rise);
+      coreBase = clamp(
+        coreBase + rate * stepHours,
+        inBed ? target - drift.dip * reserve : startCore - drift.preDip,
+        inBed ? target + drift.hot * deficit : startCore
+      );
+      room += (roomTarget - room) * (stepHours / cool.roomTau);
     }
 
-    samples.push({ hour, core, room, distal, prox, perfusion, dump, discomfort, drop, asleep });
-
-    // 심부 온도가 하루주기 곡선에서 얼마나 벗어날 수 있는지는 "지금 열을 얼마나 잘 내보내는가"가 정한다.
-    // 여유가 있으면 곡선보다 더 내려가고(reserve), 모자라면 곡선 위에 떠 있는다(deficit).
-    // 이 한 줄이 없으면 어떤 방에서 자든 곡선이 똑같이 겹쳐 버린다 — 몸의 체온 방어가 하는 일이다.
-    const load = needed * (inBed ? 1 : wakeLoad);
-    const reserve = clamp((dump - load) / (load * drift.reserveSpan), 0, 1);
-    const deficit = clamp(1 - dump / load, 0, 1);
-    const target = circadianTarget(hour);
-    const rate = clamp(coolRate * (load - dump), -rateCap.fall, rateCap.rise);
-    coreBase = clamp(
-      coreBase + rate * stepHours,
-      inBed ? target - drift.dip * reserve : startCore - drift.preDip,
-      inBed ? target + drift.hot * deficit : startCore,
-    );
-    room += (roomTarget - room) * (stepHours / cool.roomTau);
+    const last = samples[samples.length - 1];
+    const lowest = samples.reduce((min, s) => Math.min(min, s.core), startCore);
+    return {
+      samples, wakeHours, onsetHour,
+      latency: onsetHour === null ? null : Math.round((onsetHour - night.bedtime) * 60),
+      lowest, totalDrop: startCore - lowest, finalRoom: last.room, roomTarget,
+    };
   }
 
-  const last = samples[samples.length - 1];
-  const lowest = samples.reduce((min, s) => Math.min(min, s.core), startCore);
+  /* ── 읽는 법: 표기와 해설 문장 ────────────────────────────────────── */
+  // 표본 번호 = 22시부터 지난 분. 23:00(표본 60)부터 누워 있다 — 판정은 모델의 inBed 한 곳에서만 한다
+  function indexAt(hour) { return clamp(Math.round((hour - night.start) / stepHours), 0, 360); }
+  function sampleAt(result, hour) { return result.samples[indexAt(hour)]; }
 
-  return {
-    samples,
-    wakeHours,
-    onsetHour,
-    latency: onsetHour === null ? null : Math.round((onsetHour - night.bedtime) * 60),
-    lowest,
-    totalDrop: startCore - lowest,
-    finalRoom: last.room,
-    roomTarget,
-  };
-}
-
-// ── 열화상 팔레트 ─────────────────────────────────────────
-// 온도 → 색. 아래 정거장은 styles.css의 .thermal-scale 그라디언트와 같은 값이라,
-// 한쪽만 고치면 눈금과 몸 색이 어긋난다. 고칠 때 둘 다 고칠 것.
-const thermalStops = [
-  [22, [22, 24, 66]],
-  [26, [62, 40, 124]],
-  [29.5, [150, 54, 122]],
-  [32, [214, 92, 66]],
-  [34, [244, 158, 52]],
-  [35.8, [255, 210, 96]],
-  [37.4, [255, 247, 206]],
-];
-
-function thermalColor(celsius) {
-  const first = thermalStops[0];
-  const last = thermalStops[thermalStops.length - 1];
-  if (celsius <= first[0]) return `rgb(${first[1].join()})`;
-  if (celsius >= last[0]) return `rgb(${last[1].join()})`;
-
-  for (let i = 1; i < thermalStops.length; i += 1) {
-    const [hiT, hiC] = thermalStops[i];
-    if (celsius > hiT) continue;
-    const [loT, loC] = thermalStops[i - 1];
-    const t = (celsius - loT) / (hiT - loT);
-    const mix = loC.map((c, k) => Math.round(c + (hiC[k] - c) * t));
-    return `rgb(${mix.join()})`;
+  // 전자시계 표기("00:30", 시도 두 자리)는 공용 formatClock의 { pad: true }가 맡는다.
+  // 분으로 반올림해 적으므로 누적 오차가 낀 시각(23.7333…)도 23:44로 적힌다
+  function clockLabel(hour) { return WWS.formatClock(hour, { pad: true }); }
+  function latencyText(result) {
+    if (result.latency === null) return "새벽까지 못 잠";
+    if (result.latency <= 0) return "눕자마자";
+    return result.latency + "분";
   }
-  return `rgb(${last[1].join()})`;
-}
+  function wakeText(result) { return result.wakeHours.length === 0 ? "없음" : result.wakeHours.length + "번"; }
+  function coreText(sample) { return sample.core.toFixed(2) + "°C"; }
+  // 반올림한 값이 0.00이면 부호를 붙이지 않는다(옛 화면은 −0.00°C / +0.00°C 라고 적었다)
+  function dropText(sample) {
+    const shown = Math.abs(sample.drop).toFixed(2);
+    if (Number(shown) === 0) return shown + "°C";
+    return (sample.drop < 0 ? "+" : "−") + shown + "°C";
+  }
+  function roomText(celsius) { return celsius.toFixed(1) + "°C"; }
+  function percentOfNeed(value) { return Math.round((value / needed) * 100); }
+  function showerBeforeText(minutes) { return minutes === 0 ? "눕기 직전" : minutes + "분 전"; }
 
-// ── 차트 배치 ─────────────────────────────────────────────
-// 글자 크기가 viewBox 단위라, 좁은 화면에서는 캔버스를 작고 높게 잡아 확대 비율을 되돌린다.
-const layout = {
-  wide: {
-    width: 900,
-    height: 430,
-    padding: { top: 24, right: 22, bottom: 38, left: 58 },
-    panels: { core: 196, skin: 132 },
-    gap: 40,
-  },
-  narrow: {
-    width: 470,
-    height: 460,
-    padding: { top: 22, right: 14, bottom: 34, left: 46 },
-    panels: { core: 210, skin: 150 },
-    gap: 44,
-  },
-};
-const narrowBreakpoint = 760;
-
-// 두 패널의 세로 범위. 심부는 좁게(0.1도가 보여야 한다), 피부·방은 넓게 잡는다.
-const coreScale = { min: 35.7, max: 37.4 };
-const skinScale = { min: 10, max: 38 };
-
-let chart;
-let plotWidth;
-let panelTop;
-
-function isNarrow() {
-  return window.innerWidth <= narrowBreakpoint;
-}
-
-function syncChartSize() {
-  chart = isNarrow() ? layout.narrow : layout.wide;
-  plotWidth = chart.width - chart.padding.left - chart.padding.right;
-  panelTop = {
-    core: chart.padding.top,
-    skin: chart.padding.top + chart.panels.core + chart.gap,
-  };
-}
-
-// ── DOM ───────────────────────────────────────────────────
-const scene = document.querySelector("#bedScene");
-const svg = document.querySelector("#tempChart");
-
-const controls = {
-  season: document.querySelector("#season"),
-  roomStart: document.querySelector("#roomStart"),
-  cooling: document.querySelector("#coolingMode"),
-  acSet: document.querySelector("#acSet"),
-  outfit: document.querySelector("#outfit"),
-  bedding: document.querySelector("#bedding"),
-  shower: document.querySelector("#shower"),
-  showerBefore: document.querySelector("#showerBefore"),
-  handsOut: document.querySelector("#handsOut"),
-  speed: document.querySelector("#speed"),
-  playToggle: document.querySelector("#playToggle"),
-  restart: document.querySelector("#restart"),
-  reset: document.querySelector("#reset"),
-};
-
-const readouts = {
-  roomStart: document.querySelector("#roomStartValue"),
-  acSet: document.querySelector("#acSetValue"),
-  showerBefore: document.querySelector("#showerBeforeValue"),
-  handsOut: document.querySelector("#handsOutValue"),
-  speed: document.querySelector("#speedValue"),
-  perfusion: document.querySelector("#perfusionValue"),
-  perfusionBar: document.querySelector("#perfusionBar"),
-  dump: document.querySelector("#dumpValue"),
-  dumpBar: document.querySelector("#dumpBar"),
-  core: document.querySelector("#coreValue"),
-  drop: document.querySelector("#dropValue"),
-  room: document.querySelector("#roomValue"),
-  distal: document.querySelector("#distalValue"),
-  latency: document.querySelector("#latencyValue"),
-  wake: document.querySelector("#wakeValue"),
-  status: document.querySelector("#statusValue"),
-};
-
-// 열화상으로 칠할 몸의 부위. 값은 그 부위가 어느 온도를 따라가는지다.
-//   core   : 심부 그대로
-//   trunk  : 몸통 피부
-//   limb   : 몸통과 말단의 중간 (허벅지, 종아리)
-//   distal : 말단 그대로 (손, 발)
-const bodyParts = [
-  ["#partCore", "core"],
-  ["#partHead", "trunk", 0.9],
-  ["#partNeck", "trunk", 0.4],
-  ["#partTorso", "trunk"],
-  ["#partHip", "trunk", -0.3],
-  ["#partThigh", "limb"],
-  ["#partShin", "limb", -0.8],
-  ["#partFoot", "distal"],
-  ["#partArm", "limb", -0.2],
-  ["#partForearm", "limb", -0.6],
-  ["#partHandIn", "distal"],
-  ["#partArmOut", "limb", -0.2],
-  ["#partForearmOut", "limb", -0.6],
-  ["#partHandOut", "distal"],
-];
-
-const sceneNodes = {
-  thermRoom: document.querySelector("#thermRoom"),
-  thermCore: document.querySelector("#thermCore"),
-  thermClock: document.querySelector("#thermClock"),
-  heatHand: document.querySelector("#heatHand"),
-  heatFoot: document.querySelector("#heatFoot"),
-  blanketPill: document.querySelector("#blanketPillText"),
-};
-
-// ── 상태 ──────────────────────────────────────────────────
-const defaults = {
-  season: "spring",
-  roomStart: 22,
-  cooling: "none",
-  acSet: 24,
-  outfit: "light",
-  bedding: "summer",
-  shower: "none",
-  showerBefore: 60,
-  handsOut: true,
-};
-
-let result = simulate(defaults);
-const idealRun = simulate(idealSettings);
-let playTime = 0;
-let playing = false;
-let lastFrame = null;
-
-function settingsFromControls() {
-  return {
-    season: controls.season.value,
-    roomStart: Number(controls.roomStart.value),
-    cooling: controls.cooling.value,
-    acSet: Number(controls.acSet.value),
-    outfit: controls.outfit.value,
-    bedding: controls.bedding.value,
-    shower: controls.shower.value,
-    showerBefore: Number(controls.showerBefore.value),
-    handsOut: controls.handsOut.checked,
-  };
-}
-
-function sampleAt(hours) {
-  const index = clamp(Math.round(hours / stepHours), 0, result.samples.length - 1);
-  return result.samples[index];
-}
-
-// 시각과 분을 따로 반올림하면 24.9999가 "00:60"으로 나온다.
-// 1분씩 더해 오는 값이라 이런 자투리가 반드시 생긴다. 분으로 먼저 모아서 나눈다.
-function clockLabel(hour) {
-  const minutes = Math.round(hour * 60);
-  return `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-}
-
-function hourTick(hour) {
-  return `${Math.round(hour) % 24}시`;
-}
-
-// ── 장면 ──────────────────────────────────────────────────
-
-function partTemperature(sample, kind, offset = 0) {
-  const middle = (sample.prox + sample.distal) / 2;
-  const base = kind === "core" ? sample.core : kind === "trunk" ? sample.prox : kind === "limb" ? middle : sample.distal;
-  return base + offset;
-}
-
-function renderScene(sample) {
-  const settings = settingsFromControls();
-  scene.dataset.season = settings.season;
-  scene.dataset.cooling = settings.cooling;
-  scene.dataset.exposed = sample.hour < night.bedtime || settings.handsOut ? "on" : "off";
-  scene.dataset.asleep = sample.asleep ? "on" : "off";
-  // 눕기 전에는 침대 밖에 서 있다.
-  scene.dataset.stage = sample.hour < night.bedtime ? "before" : "bed";
-
-  bodyParts.forEach(([selector, kind, offset]) => {
-    const node = document.querySelector(selector);
-    if (node !== null) node.setAttribute("fill", thermalColor(partTemperature(sample, kind, offset)));
-  });
-
-  sceneNodes.thermRoom.textContent = sample.room.toFixed(1);
-  sceneNodes.thermCore.textContent = `심부 ${sample.core.toFixed(2)}°`;
-  sceneNodes.thermClock.textContent = clockLabel(sample.hour);
-
-  // 열이 실제로 빠져나가는 만큼만 아지랑이를 띄운다. 손발을 넣으면 같이 사라진다.
-  const plume = clamp((sample.dump - 0.2) / 0.9, 0, 1);
-  sceneNodes.heatHand.setAttribute("opacity", plume.toFixed(2));
-  sceneNodes.heatFoot.setAttribute("opacity", plume.toFixed(2));
-  sceneNodes.blanketPill.textContent = settings.handsOut ? "이불: 손발 내놓기" : "이불: 손발 넣기";
-}
-
-// ── 오른쪽 패널 ───────────────────────────────────────────
-
-function latencyText() {
-  if (result.latency === null) return "새벽까지 못 잠";
-  if (result.latency <= 0) return "눕자마자";
-  return `${result.latency}분`;
-}
-
-function renderPanel(sample) {
-  readouts.perfusion.textContent = `${Math.round(sample.perfusion * 100)}%`;
-  readouts.perfusionBar.style.width = `${sample.perfusion * 100}%`;
-  // 게이지의 100%는 "이불 속에서 내보내야 하는 열"이다. 그 선을 넘겨야 심부가 내려간다.
-  readouts.dump.textContent = `${Math.round((sample.dump / needed) * 100)}%`;
-  readouts.dumpBar.style.width = `${clamp((sample.dump / needed / 2) * 100, 0, 100)}%`;
-
-  readouts.core.textContent = `${sample.core.toFixed(2)}°C`;
-  readouts.drop.textContent = sample.drop < 0 ? `+${(-sample.drop).toFixed(2)}°C` : `−${sample.drop.toFixed(2)}°C`;
-  readouts.room.textContent = `${sample.room.toFixed(1)}°C`;
-  readouts.distal.textContent = `${sample.distal.toFixed(1)}°C`;
-  readouts.latency.textContent = latencyText();
-  readouts.wake.textContent = result.wakeHours.length === 0 ? "없음" : `${result.wakeHours.length}번`;
-  readouts.status.textContent = statusText(sample);
-}
-
-function statusText(sample) {
-  const settings = settingsFromControls();
-  const bedAmbient = sample.room + clamp(outfits[settings.outfit].insul + beddings[settings.bedding].insul, 0, maxInsul) * (skinMix.neutral - sample.room);
-
-  if (result.latency === null) {
-    if (bedAmbient > heatPaths.sweatStart + 2) {
-      return "심부 온도가 문턱까지 안 내려갑니다. 이불 속이 이미 피부 온도라 열이 갈 곳이 없습니다. 이불이나 옷부터 얇게 해보세요.";
+  // 해설 문장. 첫 문장은 작성자의 것 그대로이고, 권유·이유인 둘째 문장은 이 모델에서 참일 때만 붙인다
+  function statusFor(settings, result, sample) {
+    const latency = latencyText(result);
+    if (result.latency === null) {
+      const insul = clamp(outfits[settings.outfit].insul + beddings[settings.bedding].insul, 0, maxInsul);
+      const bedAmbient = sample.room + insul * (skinMix.neutral - sample.room);
+      if (bedAmbient > heatPaths.sweatStart + 2) {
+        return { key: "stuck-hot", main: "심부 온도가 문턱까지 안 내려갑니다. 이불 속이 이미 피부 온도라 열이 갈 곳이 없습니다.", hint: "이불이나 옷부터 얇게 해보세요." };
+      }
+      if (settings.handsOut && sample.room < comfort.coldStart) {
+        return { key: "stuck-cold", main: "너무 춥습니다. 손발의 혈관이 닫혀서, 방이 찬데도 오히려 열을 못 내보냅니다.", hint: "" };
+      }
+      return { key: "stuck", main: "새벽 4시까지 심부 온도가 잠드는 문턱까지 내려가지 않았습니다.", hint: "" };
     }
-    if (settings.handsOut && sample.room < comfort.coldStart) {
-      return "너무 춥습니다. 손발의 혈관이 닫혀서, 방이 찬데도 오히려 열을 못 내보냅니다.";
+    if (!settings.handsOut) {
+      // 추운 방에서는 손발을 내놓으면 오히려 못 잔다. 실제로 줄어드는 밤에만 권한다
+      const out = simulate(Object.assign({}, settings, { handsOut: true }));
+      const helps = out.latency !== null && out.latency < result.latency;
+      return {
+        key: "tucked",
+        main: "손발을 이불 속에 넣으면 열을 내보낼 창구가 막힙니다.",
+        hint: helps ? "내놓기만 해도 " + WWS.josa(latency, "이/가") + " 크게 줄어듭니다." : "",
+      };
     }
-    return "새벽 4시까지 심부 온도가 잠드는 문턱까지 내려가지 않았습니다.";
+    if (result.wakeHours.length >= 2) {
+      // 시려서 깬 밤에 "방은 계속 더워서"라고 말하지 않는다: 잠든 동안의 불쾌감을 땀 몫과 시린 몫으로 나눠 본다
+      let sweat = 0;
+      let chill = 0;
+      result.samples.forEach((s) => { if (s.asleep) { sweat += s.sweatPart; chill += s.coldPart; } });
+      return {
+        key: "waking",
+        main: "잠들기는 했지만 밤새 " + result.wakeHours.length + "번 깹니다.",
+        hint: chill > sweat ? "" : "잠든 뒤에도 방은 계속 더워서, 열을 못 버린 채로 자는 밤입니다.",
+      };
+    }
+    if (settings.shower === "none" && result.latency > 30) {
+      return { key: "slow", main: "잘 내려가고는 있습니다.", hint: "자기 전 따뜻한 물로 씻으면 피가 표면으로 올라와 훨씬 빨리 떨어집니다." };
+    }
+    if (result.latency <= 20) {
+      return { key: "good", main: "좋습니다. 손발이 붉어지면서 심부의 열이 그쪽으로 빠져나가고 있습니다.", hint: "" };
+    }
+    // 18.3도는 책의 기준점이지 이 모델의 최적점이 아니다. 옮겨서 실제로 빨라지는 밤에만 권한다
+    let faster = false;
+    if (settings.roomStart > idealRoom) {
+      const moved = Object.assign({}, settings, { roomStart: idealRoom });
+      if (settings.cooling === "ac") moved.acSet = Math.min(settings.acSet, idealRoom);
+      const cooler = simulate(moved);
+      faster = cooler.latency !== null && cooler.latency < result.latency;
+    }
+    return {
+      key: "fine",
+      main: latency + " 만에 잠듭니다.",
+      hint: faster ? "방 온도를 18.3도 쪽으로 내려보면 더 빨라집니다." : "",
+    };
   }
 
-  if (!settings.handsOut) {
-    return `손발을 이불 속에 넣으면 열을 내보낼 창구가 막힙니다. 내놓기만 해도 ${latencyText()}가 크게 줄어듭니다.`;
-  }
-  if (result.wakeHours.length >= 2) {
-    return `잠들기는 했지만 밤새 ${result.wakeHours.length}번 깹니다. 잠든 뒤에도 방은 계속 더워서, 열을 못 버린 채로 자는 밤입니다.`;
-  }
-  if (settings.shower === "none" && result.latency > 30) {
-    return "잘 내려가고는 있습니다. 자기 전 따뜻한 물로 씻으면 피가 표면으로 올라와 훨씬 빨리 떨어집니다.";
-  }
-  if (result.latency <= 20) {
-    return "좋습니다. 손발이 붉어지면서 심부의 열이 그쪽으로 빠져나가고 있습니다.";
-  }
-  return `${latencyText()} 만에 잠듭니다. 방 온도를 ${idealRoom}도 쪽으로 내려보면 더 빨라집니다.`;
-}
-
-function syncLabels() {
-  readouts.roomStart.textContent = `${Number(controls.roomStart.value).toFixed(1)}°C`;
-  readouts.acSet.textContent =
-    controls.cooling.value === "ac" ? `${Number(controls.acSet.value).toFixed(1)}°C` : "냉방 꺼짐";
-  readouts.showerBefore.textContent =
-    controls.shower.value === "none"
-      ? "—"
-      : Number(controls.showerBefore.value) === 0
-        ? "눕기 직전"
-        : `${controls.showerBefore.value}분 전`;
-  readouts.handsOut.textContent = controls.handsOut.checked ? "내놓음" : "이불 속";
-  readouts.speed.textContent = `×${Number(controls.speed.value).toFixed(1)}`;
-}
-
-// ── 차트 ──────────────────────────────────────────────────
-
-function x(hour) {
-  return chart.padding.left + ((hour - night.start) / (night.end - night.start)) * plotWidth;
-}
-
-function yCore(value) {
-  const t = (value - coreScale.min) / (coreScale.max - coreScale.min);
-  return panelTop.core + (1 - t) * chart.panels.core;
-}
-
-function ySkin(value) {
-  const t = (value - skinScale.min) / (skinScale.max - skinScale.min);
-  return panelTop.skin + (1 - t) * chart.panels.skin;
-}
-
-// 1분 간격 샘플을 그대로 다 그리면 path가 360점이 된다. 3분마다면 눈에 똑같고 훨씬 가볍다.
-function linePath(samples, pick, yFor) {
-  const commands = [];
-  for (let i = 0; i < samples.length; i += 3) {
-    const sample = samples[i];
-    commands.push(`${commands.length === 0 ? "M" : "L"} ${x(sample.hour).toFixed(2)} ${yFor(pick(sample)).toFixed(2)}`);
-  }
-  const last = samples[samples.length - 1];
-  commands.push(`L ${x(last.hour).toFixed(2)} ${yFor(pick(last)).toFixed(2)}`);
-  return commands.join(" ");
-}
-
-// 재생선은 매 프레임 움직이므로 차트를 다시 그리지 않고 이 노드들만 건드린다.
-const head = {
-  line: create("line", { class: "temp-playhead" }),
-  coreDot: create("circle", { class: "temp-dot is-core", r: 4.5 }),
-  roomDot: create("circle", { class: "temp-dot is-room", r: 3.5 }),
-  distalDot: create("circle", { class: "temp-dot is-distal", r: 4 }),
-  label: create("text", { class: "temp-playhead-label" }),
-};
-
-function renderChart() {
-  syncChartSize();
-  svg.setAttribute("viewBox", `0 0 ${chart.width} ${chart.height}`);
-
-  const bottom = panelTop.skin + chart.panels.skin;
-  const parts = [];
-
-  // 취침 전 구간과 잠든 구간
-  parts.push(
-    create("rect", {
-      class: "temp-prebed",
-      x: x(night.start),
-      y: chart.padding.top,
-      width: x(night.bedtime) - x(night.start),
-      height: bottom - chart.padding.top,
-    }),
-  );
-  if (result.onsetHour !== null) {
-    parts.push(
-      create("rect", {
-        class: "temp-asleep",
-        x: x(result.onsetHour),
-        y: panelTop.core,
-        width: x(night.end) - x(result.onsetHour),
-        height: chart.panels.core,
-      }),
-    );
-  }
-
-  // 시각 눈금
-  for (let hour = night.start; hour <= night.end; hour += 1) {
-    [
-      [panelTop.core, chart.panels.core],
-      [panelTop.skin, chart.panels.skin],
-    ].forEach(([top, panelHeight]) => {
-      parts.push(create("line", { class: "temp-grid", x1: x(hour), y1: top, x2: x(hour), y2: top + panelHeight }));
+  /* ── 열화상 색 ────────────────────────────────────────────────────
+     정거장의 온도는 여기, 색은 CSS의 --tp-thermal-0…6 한 곳에 있다. 몸의 색과 눈금 막대가 같은 정의에서 나온다. */
+  const thermalStops = [22, 26, 29.5, 32, 34, 35.8, 37.4];
+  const thermalScaleTicks = [22, 26, 30, 34, 37];
+  let thermalRgb = null;
+  function readThermal() {
+    thermalRgb = thermalStops.map((_, at) => {
+      const hex = WWS.token("--tp-thermal-" + at).replace("#", "");
+      return [0, 2, 4].map((from) => parseInt(hex.slice(from, from + 2), 16));
     });
-    parts.push(create("text", { class: "temp-axis-tick", x: x(hour), y: bottom + 20 }, hourTick(hour)));
   }
-
-  // ── 위 패널: 심부 온도 ──
-  [36, 36.5, 37].forEach((value) => {
-    parts.push(
-      create("line", { class: "temp-grid", x1: chart.padding.left, y1: yCore(value), x2: chart.width - chart.padding.right, y2: yCore(value) }),
-    );
-    parts.push(create("text", { class: "temp-row-label", x: chart.padding.left - 8, y: yCore(value) + 4 }, value.toFixed(1)));
-  });
-
-  parts.push(create("text", { class: "temp-panel-title", x: chart.padding.left, y: panelTop.core - 8 }, "심부 온도 (°C)"));
-
-  // 밤 전체의 목표(−1도)와 잠드는 문턱은 다른 선이다. 둘 다 그려야 오해가 없다.
-  const goalY = yCore(startCore - nightGoal);
-  parts.push(create("line", { class: "temp-goal-line", x1: chart.padding.left, y1: goalY, x2: chart.width - chart.padding.right, y2: goalY }));
-  parts.push(create("text", { class: "temp-goal-label", x: chart.padding.left + 4, y: goalY - 6 }, "−1.0도 (밤 전체의 낙폭)"));
-
-  const gateY = yCore(startCore - onsetDrop);
-  parts.push(create("line", { class: "temp-gate-line", x1: x(night.bedtime), y1: gateY, x2: chart.width - chart.padding.right, y2: gateY }));
-  parts.push(
-    create("text", { class: "temp-gate-label", x: chart.width - chart.padding.right - 4, y: gateY - 6 }, `잠드는 문턱 −${onsetDrop}도`),
-  );
-
-  parts.push(create("path", { class: "temp-ideal-line", d: linePath(idealRun.samples, (s) => s.core, yCore) }));
-  parts.push(create("path", { class: "temp-core-line", d: linePath(result.samples, (s) => s.core, yCore) }));
-
-  // 취침 시각
-  parts.push(create("line", { class: "temp-bedtime-line", x1: x(night.bedtime), y1: panelTop.core, x2: x(night.bedtime), y2: bottom }));
-  parts.push(create("text", { class: "temp-bedtime-label", x: x(night.bedtime) - 6, y: panelTop.core + 14 }, "취침 23시"));
-
-  // 씻은 시각
-  const settings = settingsFromControls();
-  const washed = showerHour(settings);
-  if (settings.shower !== "none" && washed >= night.start) {
-    parts.push(create("line", { class: "temp-shower-line", x1: x(washed), y1: panelTop.core, x2: x(washed), y2: panelTop.core + chart.panels.core }));
-    parts.push(create("text", { class: "temp-shower-label", x: x(washed) + 5, y: panelTop.core + 30 }, showers[settings.shower].label));
-  }
-
-  if (result.onsetHour !== null) {
-    const onset = sampleAt(result.onsetHour - night.start);
-    parts.push(create("circle", { class: "temp-onset-dot", cx: x(result.onsetHour), cy: yCore(onset.core), r: 5 }));
-    parts.push(
-      create("text", { class: "temp-onset-label", x: x(result.onsetHour) + 9, y: yCore(onset.core) + 4 }, `${clockLabel(result.onsetHour)} 잠듦`),
-    );
-  }
-
-  result.wakeHours.forEach((hour) => {
-    parts.push(create("path", { class: "temp-wake-mark", d: `M ${x(hour) - 5} ${panelTop.core + 12} L ${x(hour) + 5} ${panelTop.core + 12} L ${x(hour)} ${panelTop.core + 2} Z` }));
-  });
-
-  // ── 아래 패널: 피부와 방 ──
-  [15, 20, 25, 30, 35].forEach((value) => {
-    parts.push(
-      create("line", { class: "temp-grid", x1: chart.padding.left, y1: ySkin(value), x2: chart.width - chart.padding.right, y2: ySkin(value) }),
-    );
-    parts.push(create("text", { class: "temp-row-label", x: chart.padding.left - 8, y: ySkin(value) + 4 }, String(value)));
-  });
-
-  parts.push(create("text", { class: "temp-panel-title", x: chart.padding.left, y: panelTop.skin - 8 }, "피부와 방 온도 (°C)"));
-
-  const idealY = ySkin(idealRoom);
-  parts.push(create("line", { class: "temp-ideal-room", x1: chart.padding.left, y1: idealY, x2: chart.width - chart.padding.right, y2: idealY }));
-  parts.push(create("text", { class: "temp-ideal-room-label", x: chart.padding.left + 4, y: idealY - 5 }, `이상적인 침실 ${idealRoom}도`));
-
-  parts.push(create("path", { class: "temp-room-line", d: linePath(result.samples, (s) => s.room, ySkin) }));
-  parts.push(create("path", { class: "temp-prox-line", d: linePath(result.samples, (s) => s.prox, ySkin) }));
-  parts.push(create("path", { class: "temp-distal-line", d: linePath(result.samples, (s) => s.distal, ySkin) }));
-
-  // 세 곡선의 이름표를 오른쪽 끝에 몰면 서로 겹친다. 각자 다른 시각의 곡선 위에 얹는다.
-  [
-    ["is-distal", "손발 피부", 26.7, (s) => s.distal, 18],
-    ["is-prox", "몸통 피부", 24.7, (s) => s.prox, -10],
-    ["is-room", "방 온도", 27.3, (s) => s.room, -10],
-  ].forEach(([kind, text, hour, pick, dy]) => {
-    const sample = sampleAt(hour - night.start);
-    parts.push(create("text", { class: `temp-curve-label ${kind}`, x: x(hour), y: ySkin(pick(sample)) + dy }, text));
-  });
-
-  svg.replaceChildren(...parts, head.line, head.coreDot, head.roomDot, head.distalDot, head.label);
-  updatePlayhead();
-}
-
-function updatePlayhead() {
-  const sample = sampleAt(playTime);
-  const px = x(sample.hour);
-  const bottom = panelTop.skin + chart.panels.skin;
-
-  head.line.setAttribute("x1", px);
-  head.line.setAttribute("y1", chart.padding.top);
-  head.line.setAttribute("x2", px);
-  head.line.setAttribute("y2", bottom);
-
-  head.coreDot.setAttribute("cx", px);
-  head.coreDot.setAttribute("cy", yCore(sample.core));
-  head.roomDot.setAttribute("cx", px);
-  head.roomDot.setAttribute("cy", ySkin(sample.room));
-  head.distalDot.setAttribute("cx", px);
-  head.distalDot.setAttribute("cy", ySkin(sample.distal));
-
-  // 오른쪽 끝에서는 라벨이 잘리므로 선 왼쪽으로 넘긴다.
-  const nearEnd = px > chart.width - chart.padding.right - 60;
-  head.label.setAttribute("x", nearEnd ? px - 7 : px + 7);
-  head.label.setAttribute("y", chart.padding.top + 12);
-  head.label.setAttribute("text-anchor", nearEnd ? "end" : "start");
-  head.label.textContent = clockLabel(sample.hour);
-
-  renderScene(sample);
-  renderPanel(sample);
-}
-
-// ── 재생 ──────────────────────────────────────────────────
-
-const totalHours = night.end - night.start;
-// 재생 속도 1일 때 밤 6시간을 약 40초에 지나간다.
-const baseSpeed = 0.15;
-
-function setPlaying(next) {
-  playing = next;
-  controls.playToggle.textContent = playing ? "일시정지" : "재생";
-  if (playing) lastFrame = null;
-}
-
-function frame(timestamp) {
-  if (lastFrame === null) lastFrame = timestamp;
-  // 탭을 벗어났다 돌아왔을 때 한 번에 건너뛰지 않도록 클램프한다.
-  const dt = clamp((timestamp - lastFrame) / 1000, 0, 0.05);
-  lastFrame = timestamp;
-
-  if (playing) {
-    playTime += dt * Number(controls.speed.value) * totalHours * baseSpeed;
-    if (playTime >= totalHours) {
-      playTime = totalHours;
-      setPlaying(false);
+  function toHex(channels) { return "#" + channels.map((c) => c.toString(16).padStart(2, "0")).join(""); }
+  function thermalChannels(celsius) {
+    if (!thermalRgb) readThermal();
+    const lastAt = thermalStops.length - 1;
+    if (celsius <= thermalStops[0]) return thermalRgb[0];
+    if (celsius >= thermalStops[lastAt]) return thermalRgb[lastAt];
+    for (let i = 1; i <= lastAt; i += 1) {
+      if (celsius > thermalStops[i]) continue;
+      const t = (celsius - thermalStops[i - 1]) / (thermalStops[i] - thermalStops[i - 1]);
+      return thermalRgb[i - 1].map((c, k) => Math.round(c + (thermalRgb[i][k] - c) * t));
     }
-    updatePlayhead();
+    return thermalRgb[lastAt];
   }
-  requestAnimationFrame(frame);
-}
+  function thermalColor(celsius) { return toHex(thermalChannels(celsius)); }
 
-// ── 갱신 ──────────────────────────────────────────────────
+  // 부위별 온도: 심부에서 멀수록, 혈관이 닫혀 있을수록 식는다. 손과 발은 말단 피부 온도 그대로다
+  const bodyParts = {
+    core: ["core", 0], head: ["trunk", 0.9], neck: ["trunk", 0.4], torso: ["trunk", 0], hip: ["trunk", -0.3],
+    thigh: ["limb", 0], shin: ["limb", -0.8], arm: ["limb", -0.2], forearm: ["limb", -0.6],
+    hand: ["distal", 0], foot: ["distal", 0],
+  };
+  function partTemperature(sample, part) {
+    const kind = bodyParts[part][0];
+    const offset = bodyParts[part][1];
+    if (kind === "core") return sample.core + offset;
+    if (kind === "trunk") return sample.prox + offset;
+    if (kind === "limb") return (sample.prox + sample.distal) / 2 + offset;
+    return sample.distal + offset;
+  }
 
-function rebuild() {
-  result = simulate(settingsFromControls());
-  syncLabels();
-  renderChart();
-}
+  window.WWS_TEMPERATURE = {
+    simulate, evaluate: simulate, defaults, idealSettings, presets, statusFor,
+    sampleAt, indexAt, clockLabel, latencyText, wakeText, coreText, dropText, roomText, percentOfNeed, showerBeforeText,
+    thermalColor, thermalStops, thermalScaleTicks, partTemperature, bodyParts,
+    constants: {
+      night, stepHours, circadian, startCore, drift, coolRate, rateCap, needed, wakeLoad, seasons, cooling, outfits, beddings,
+      maxInsul, showers, showerCurve, vaso, gate, skinMix, heatPaths, comfort, onsetDrop, nightGoal, idealRoom,
+    },
+  };
 
-[
-  controls.season,
-  controls.roomStart,
-  controls.cooling,
-  controls.acSet,
-  controls.outfit,
-  controls.bedding,
-  controls.shower,
-  controls.showerBefore,
-  controls.handsOut,
-].forEach((input) => input.addEventListener("input", rebuild));
+  /* ── 화면 ───────────────────────────────────────────────────────── */
+  const root = document.getElementById("tp-root");
+  if (!root) return;
+  const $ = (id) => document.getElementById(id);
+  const chart = WWS.chart;
+  const svg = $("tp-svg");
+  const frameEl = svg.closest(".scene__frame");
+  const over = WWS.overlay(svg);
+  const narrowQuery = window.matchMedia("(max-width: 719px)");
+  const reduced = () => WWS.prefersReducedMotion();
 
-// 계절을 바꾸면 그 계절의 흔한 방 온도로 슬라이더를 옮긴다.
-// 안 그러면 "한겨울인데 방이 28도"처럼 앞뒤가 안 맞는 화면에서 시작하게 된다.
-controls.season.addEventListener("change", () => {
-  controls.roomStart.value = String(seasons[controls.season.value].defaultRoom);
-  rebuild();
-});
+  const state = Object.assign({}, defaults);
+  let result = simulate(state);
+  const idealResult = simulate(idealSettings);
+  const ghost = WWS.ghost(ghostHoldMs, () => { renderNight(); drawChart(); });
 
-controls.speed.addEventListener("input", syncLabels);
+  // 같은 값이 여러 곳(계기반 · 결과 줄 · 온도계)에 적힌다. 이름으로 한꺼번에 쓴다
+  const outs = {};
+  root.querySelectorAll("[data-out]").forEach((node) => { (outs[node.dataset.out] = outs[node.dataset.out] || []).push(node); });
+  function setOut(name, text) { (outs[name] || []).forEach((node) => { if (node.textContent !== text) node.textContent = text; }); }
+  function setData(node, name, value) { if (node.dataset[name] !== value) node.dataset[name] = value; }
 
-controls.playToggle.addEventListener("click", () => {
-  if (playTime >= totalHours) playTime = 0;
-  setPlaying(!playing);
-});
+  /* ── 장면 ── */
+  const partNodes = {};
+  svg.querySelectorAll("[data-part]").forEach((node) => { (partNodes[node.dataset.part] = partNodes[node.dataset.part] || []).push(node); });
+  const partColor = {};
+  function paintBody(sample) {
+    Object.keys(partNodes).forEach((part) => {
+      const color = thermalColor(partTemperature(sample, part));
+      if (partColor[part] === color) return;
+      partColor[part] = color;
+      partNodes[part].forEach((node) => { node.style.fill = color; });
+    });
+  }
 
-controls.restart.addEventListener("click", () => {
-  playTime = 0;
-  updatePlayhead();
-  setPlaying(true);
-});
+  function interp(table, x) {
+    if (x <= table[0][0]) return table[0][1];
+    for (let i = 1; i < table.length; i += 1) {
+      if (x > table[i][0]) continue;
+      const a = table[i - 1];
+      const b = table[i];
+      return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
+    }
+    return table[table.length - 1][1];
+  }
+  // 이불의 윗선: 몸의 윗선을 조금 뭉개고(천은 모서리를 따라가지 않는다) 솜 두께만큼 띄운다
+  function duvetTop(x, lying, armUnder, bedding) {
+    const bodyAt = (at) => {
+      if (!lying) return duvet.bedTop - 2;
+      const body = interp(lieTop, at);
+      const inArm = armUnder && at >= armTop[0][0] && at <= armTop[armTop.length - 1][0];
+      return inArm ? Math.min(body, interp(armTop, at)) : body;
+    };
+    const body = Math.min((bodyAt(x - 16) + bodyAt(x - 8) + 2 * bodyAt(x) + bodyAt(x + 8) + bodyAt(x + 16)) / 6, bodyAt(x) + 1);
+    const puff = duvet.puff[bedding];
+    return body - duvet.loft[bedding] * (lying ? 1 : duvet.flatLift) - puff[0] * Math.abs(Math.sin((Math.PI * (x - duvet.headX)) / puff[1]));
+  }
+  const duvetEls = { body: $("tp-duvet-body"), cuff: $("tp-duvet-cuff"), stitch: $("tp-duvet-stitch"), edge: $("tp-duvet-edge") };
+  const duvetNow = { extent: duvet.footOut, target: duvet.footOut, from: duvet.footOut, started: 0, key: "" };
+  function drawDuvet(lying) {
+    const bedding = state.bedding;
+    const end = duvetNow.extent;
+    const key = [lying, bedding, state.handsOut, end.toFixed(1)].join("|");
+    if (key === duvetNow.key) return;
+    duvetNow.key = key;
+    const f = (value) => value.toFixed(1);
+    const top = (x) => duvetTop(x, lying, !state.handsOut, bedding);
+    const hem = duvet.hem[bedding];
+    const bedTop = duvet.bedTop;
+    const head = duvet.headX;
+    const lean = duvet.cuffLean;       // 깃은 가슴 쪽으로 비스듬히 접힌다
+    const round = duvet.corner;
+    // 윗선: 깃의 위쪽 끝에서 발치까지
+    let contour = "M" + f(head + lean) + " " + f(top(head + lean));
+    for (let x = head + lean + 5; x < end; x += 5) contour += "L" + f(x) + " " + f(top(x));
+    contour += "L" + f(end) + " " + f(top(end));
+    // 발치: 끝이 둥글게 말려 내려와 침대 옆으로 늘어진다
+    const endTop = top(end);
+    let d = contour;
+    d += "C" + f(end + 9) + " " + f(endTop + 2) + " " + f(end + 11) + " " + f(Math.max(endTop + 6, bedTop - 10)) + " " + f(end + 8) + " " + f(bedTop + 2);
+    d += "C" + f(end + 9) + " " + f(bedTop + 16) + " " + f(end + 6) + " " + f(hem - round - 6) + " " + f(end + 4) + " " + f(hem - round);
+    d += "Q" + f(end + 3) + " " + f(hem) + " " + f(end - round + 2) + " " + f(hem);
+    // 밑단: 왼쪽으로 가며 얕은 물결
+    let wave = 0;
+    const left = head - 6 + round;
+    for (let x = end - round + 2; x > left; x -= 52) {
+      const next = Math.max(x - 52, left);
+      d += "Q" + f((x + next) / 2) + " " + f(hem + (wave % 2 ? -2.5 : 3)) + " " + f(next) + " " + f(hem);
+      wave += 1;
+    }
+    d += "Q" + f(head - 7) + " " + f(hem) + " " + f(head - 7) + " " + f(hem - round);
+    d += "C" + f(head - 8) + " " + f(hem - 24) + " " + f(head - 6) + " " + f(bedTop + 12) + " " + f(head - 2) + " " + f(bedTop);
+    d += "L" + f(head + lean) + " " + f(top(head + lean)) + "Z";
+    duvetEls.body.setAttribute("d", d);
+    duvetEls.edge.setAttribute("d", contour);
+    // 깃: 접어 넘긴 윗단. 가장자리를 따라 같은 폭으로 내려간다
+    const band = duvet.cuffWidth;
+    duvetEls.cuff.setAttribute("d", "M" + f(head + lean) + " " + f(top(head + lean)) + "L" + f(head + lean + band) + " " + f(top(head + lean + band))
+      + "L" + f(head - 2 + band) + " " + f(bedTop) + "C" + f(head - 6 + band) + " " + f(bedTop + 12) + " " + f(head - 8 + band) + " " + f(hem - 24) + " " + f(head - 7 + band) + " " + f(hem - 1)
+      + "L" + f(head - 7 + round) + " " + f(hem) + "Q" + f(head - 7) + " " + f(hem) + " " + f(head - 7) + " " + f(hem - round)
+      + "C" + f(head - 8) + " " + f(hem - 24) + " " + f(head - 6) + " " + f(bedTop + 12) + " " + f(head - 2) + " " + f(bedTop) + "Z");
+    // 누빔선은 몸의 굴곡을 넘어 침대 모서리에서 한 번 꺾인다. 홑이불에는 누빔이 없고 주름 두 줄만 있다
+    let stitch = "M" + f(head + band + 4) + " " + f(bedTop + 3) + "L" + f(end + 6) + " " + f(bedTop + 3);
+    const period = duvet.puff[bedding][1];
+    if (duvet.puff[bedding][0] > 0) {
+      for (let x = head + lean + period; x < end - 16; x += period) {
+        stitch += "M" + f(x) + " " + f(top(x) + 2) + "C" + f(x - 4) + " " + f(top(x) + 18) + " " + f(x + 3) + " " + f(bedTop - 6) + " " + f(x) + " " + f(bedTop + 3)
+          + "C" + f(x - 3) + " " + f(bedTop + 18) + " " + f(x + 2) + " " + f(hem - 16) + " " + f(x - 2) + " " + f(hem - 3);
+      }
+    } else {
+      stitch += "M" + f(head + 96) + " " + f(bedTop + 8) + "C" + f(head + 110) + " " + f(bedTop + 24) + " " + f(head + 100) + " " + f(hem - 18) + " " + f(head + 108) + " " + f(hem - 4)
+        + "M" + f(end - 70) + " " + f(bedTop + 8) + "C" + f(end - 84) + " " + f(bedTop + 26) + " " + f(end - 72) + " " + f(hem - 18) + " " + f(end - 80) + " " + f(hem - 4);
+    }
+    duvetEls.stitch.setAttribute("d", stitch);
+  }
+  // 손발을 넣고 빼면 이불 끝이 미끄러지듯 움직인다(움직임 줄이기에서는 곧바로)
+  const duvetSlide = WWS.loop((dt, now) => {
+    const t = clamp((now - duvetNow.started) / duvet.slideMs, 0, 1);
+    const eased = 1 - Math.pow(1 - t, 3);
+    duvetNow.extent = duvetNow.from + (duvetNow.target - duvetNow.from) * eased;
+    drawDuvet(svg.dataset.stage === "bed");
+    if (t >= 1) duvetSlide.stop();
+  });
+  function aimDuvet(instant) {
+    const target = state.handsOut ? duvet.footOut : duvet.footIn;
+    if (target === duvetNow.target && !instant) return;
+    duvetNow.target = target;
+    if (instant || reduced()) { duvetSlide.stop(); duvetNow.extent = target; return; }
+    duvetNow.from = duvetNow.extent;
+    duvetNow.started = performance.now();
+    duvetSlide.start();
+  }
 
-controls.reset.addEventListener("click", () => {
-  controls.season.value = defaults.season;
-  controls.roomStart.value = String(defaults.roomStart);
-  controls.cooling.value = defaults.cooling;
-  controls.acSet.value = String(defaults.acSet);
-  controls.outfit.value = defaults.outfit;
-  controls.bedding.value = defaults.bedding;
-  controls.shower.value = defaults.shower;
-  controls.showerBefore.value = String(defaults.showerBefore);
-  controls.handsOut.checked = defaults.handsOut;
-  controls.speed.value = "1";
-  playTime = 0;
-  setPlaying(false);
-  rebuild();
-});
+  const clothEls = {};
+  svg.querySelectorAll("[data-cloth]").forEach((node) => { clothEls[node.dataset.cloth] = node; });
+  function dressUp() {
+    const wear = wearMap[state.outfit];
+    setData(svg, "outfit", state.outfit);
+    svg.style.setProperty("--tp-cloth", String(wear.tint));
+    clothEls["lie-top"].toggleAttribute("hidden", !wear.top);
+    clothEls["sit-top"].toggleAttribute("hidden", !wear.top);
+    clothEls["lie-sleeve"].toggleAttribute("hidden", !wear.top);
+    clothEls["sit-sleeve"].toggleAttribute("hidden", !wear.top);
+    clothEls["lie-sleeve"].setAttribute("width", String(wear.lieSleeve));
+    clothEls["lie-bottom"].setAttribute("width", String(wear.lieLeg));
+    clothEls["sit-sleeve"].setAttribute("height", String(wear.sitSleeve));
+    clothEls["sit-bottom"].setAttribute("height", String(wear.sitLeg));
+  }
 
-// 그래프 위를 끌면 그 시각으로 이동한다.
-function seekFrom(event) {
-  const box = svg.getBoundingClientRect();
-  const ratio = (event.clientX - box.left) / box.width;
-  const hour = ((ratio * chart.width - chart.padding.left) / plotWidth) * totalHours;
-  playTime = clamp(hour, 0, totalHours);
-  updatePlayhead();
-}
+  const noteFeet = $("tp-note-feet");
+  function renderScene(sample, hour) {
+    const lying = sample.inBed;
+    setData(svg, "stage", lying ? "bed" : "before");
+    setData(svg, "hands", state.handsOut ? "out" : "in");
+    // 모델의 규칙: 눕기 전에는 손발이 늘 나와 있다. exposed 는 '지금 그림에서' 손발이 밖에 있는가다
+    setData(svg, "exposed", sample.handsOut ? "on" : "off");
+    setData(svg, "season", state.season);
+    setData(svg, "cooling", state.cooling);
+    setData(svg, "bedding", state.bedding);
+    const justWoke = result.wakeHours.some((woke) => hour >= woke - 1e-9 && hour < woke + wakeEyesHours);
+    setData(svg, "asleep", sample.asleep ? "on" : "off");
+    setData(svg, "eyes", lying && sample.asleep && !justWoke ? "closed" : "open");
+    paintBody(sample);
 
-svg.addEventListener("pointerdown", (event) => {
-  svg.setPointerCapture(event.pointerId);
-  setPlaying(false);
-  seekFrom(event);
-});
+    const share = sample.byDistal / needed;
+    const plumeNow = sample.handsOut ? clamp((share - plume.from) / plume.span, 0, 1) : 0;
+    svg.style.setProperty("--plume", plumeNow.toFixed(2));
+    svg.style.setProperty("--steam", clamp(showerHeat(hour, state) / marks.steamFull, 0, 1).toFixed(2));
+    svg.style.setProperty("--sweat", clamp(sample.sweatPart / marks.sweatFull, 0, 1).toFixed(2));
+    svg.style.setProperty("--chill", clamp(sample.coldPart / marks.chillFull, 0, 1).toFixed(2));
+    setData(noteFeet, "shown", String(lying && state.handsOut && plumeNow >= plume.noteFrom));
+    drawDuvet(lying);
+    renderPins(lying);
+  }
 
-svg.addEventListener("pointermove", (event) => {
-  if (svg.hasPointerCapture(event.pointerId)) seekFrom(event);
-});
+  /* ── 이름표: 장면 속 물건의 단추 ── */
+  const pins = {};
+  root.querySelectorAll("[data-pin]").forEach((button) => { pins[button.dataset.pin] = button; });
+  const leads = svg.querySelectorAll('[data-lead="duvet"]');
+  const seasonOrder = ["spring", "summer", "winter"];
+  function describePin(button, now, next, pressed) {
+    const stateEl = button.querySelector("[data-pin-state]");
+    if (stateEl.textContent !== now) stateEl.textContent = now;
+    const name = button.querySelector(".pin__name").textContent;
+    button.setAttribute("aria-label", name + ", " + now + ". 누르면 " + WWS.josa(next, "으로/로") + " 바뀝니다.");
+    if (pressed === null) button.removeAttribute("aria-pressed"); else button.setAttribute("aria-pressed", String(pressed));
+    button.classList.toggle("is-on", Boolean(pressed));
+  }
+  let pinKey = "";
+  function renderPins(lying) {
+    const key = [lying, state.handsOut, state.season, state.cooling, state.acSet].join("|");
+    if (key === pinKey) return;
+    pinKey = key;
+    // 눕기 전에는 '오늘 밤 어떻게 잘지'를, 누운 뒤에는 지금의 모습을 적는다. 점과 글자는 같은 값(손발 설정)을 따른다
+    const handsWord = (out) => (lying ? (out ? "손발 내놓음" : "손발 넣음") : (out ? "손발 내놓고 잠" : "손발 넣고 잠"));
+    describePin(pins.duvet, handsWord(state.handsOut), handsWord(!state.handsOut), state.handsOut);
+    const nextSeason = seasonOrder[(seasonOrder.indexOf(state.season) + 1) % seasonOrder.length];
+    describePin(pins.window, seasons[state.season].label, seasons[nextSeason].label, null);
+    describePin(pins.ac, state.cooling === "ac" ? roomText(state.acSet) : "꺼짐", state.cooling === "ac" ? "꺼짐" : roomText(state.acSet), state.cooling === "ac");
+    describePin(pins.fan, state.cooling === "fan" ? "켜짐" : "꺼짐", state.cooling === "fan" ? "꺼짐" : "켜짐", state.cooling === "fan");
+  }
+  const sceneActions = {
+    duvet: () => commit({ handsOut: !state.handsOut }),
+    window: () => { const next = seasonOrder[(seasonOrder.indexOf(state.season) + 1) % seasonOrder.length]; commit({ season: next, roomStart: seasons[next].defaultRoom }); },
+    ac: () => commit({ cooling: state.cooling === "ac" ? "none" : "ac" }),
+    fan: () => commit({ cooling: state.cooling === "fan" ? "none" : "fan" }),
+  };
+  function act(name) {
+    if (name === "duvet") pins.duvet.classList.remove("tp-pin--invite");
+    sceneActions[name]();
+  }
+  Object.keys(pins).forEach((name) => pins[name].addEventListener("click", () => act(name)));
+  svg.querySelectorAll("[data-hit]").forEach((hit) => {
+    hit.addEventListener("click", () => act(hit.dataset.hit));
+    // 그림을 가리키면 그 이름표가 밝아진다: 그림과 단추가 같은 것임을 보인다
+    hit.addEventListener("pointerenter", () => pins[hit.dataset.hit].classList.add("is-hot"));
+    hit.addEventListener("pointerleave", () => { if (hit.dataset.hit !== "duvet") pins[hit.dataset.hit].classList.remove("is-hot"); });
+  });
+  pins.duvet.classList.add("tp-pin--invite");
 
-svg.addEventListener("pointerup", (event) => svg.releasePointerCapture(event.pointerId));
+  const thermo = $("tp-thermo");
+  function placeScene() {
+    const narrow = narrowQuery.matches;
+    const view = narrow ? views.narrow : views.full;
+    over.setView(view);
+    const scale = frameEl.clientWidth / view.width;
+    const at = narrow ? pinsAt.narrow : pinsAt.full;
+    Object.keys(pins).forEach((name) => {
+      const pin = pins[name];
+      // 그림이 작으면 글자 이름표끼리 부딪친다. 주 조작(이불)만 글자를 남기고, 잘린 그림에서는 나머지를,
+      // 작은 전체 그림에서는 오른쪽에 몰린 에어컨 · 선풍기를 물건 위의 점으로 바꾼다. 이름은 보조기기에 그대로 남는다
+      const dot = name !== "duvet" && (narrow || (scale < pinDotBelowScale && name !== "window"));
+      const spot = dot ? pinsAt.narrow[name] : at[name];
+      over.place(pin, spot);
+      pin.classList.toggle("pin--dot", dot);
+      if (spot.align) pin.dataset.align = spot.align; else pin.removeAttribute("data-align");
+    });
+    leads.forEach((lead) => {
+      if (lead.tagName === "path") lead.setAttribute("d", "M" + at.duvet.x + " " + (at.duvet.y - 8) + "V362");
+      else lead.setAttribute("cx", String(at.duvet.x));
+    });
+    over.place(thermo, thermoAt);
+    const side = scale >= noteAt.sideFromScale;
+    noteFeet.classList.toggle("tp-note--over", !side);
+    over.place(noteFeet, side ? noteAt.side : noteAt.over, { fit: "hide" });
+    // 그림이 작으면 온도계가 협탁보다 커진다. 그때는 왼쪽 아래 모서리에 한 줄로 줄여 앉힌다(값은 같다)
+    thermo.dataset.mode = narrow || scale < thermoMinScale ? "corner" : "stand";
+    noteFeet.hidden = scale < noteAt.hideBelowScale;
+  }
 
-// 이불을 누르면 손발을 넣고 뺀다. 책이 말하는 "손발을 삐죽 내미는" 동작이 이것이다.
-const blanketHotspot = document.querySelector("#blanketHotspot");
+  /* ── 조절 ── */
+  const controls = {
+    season: WWS.bindSegmented($("tp-seg-season"), (value) => {
+      // 계절을 바꾸면 방 온도가 그 계절의 흔한 값으로 따라간다
+      if (value !== state.season) commit({ season: value, roomStart: seasons[value].defaultRoom });
+    }),
+    room: WWS.bindSlider($("tp-room"), { format: roomText, onInput: (value) => commit({ roomStart: value }, { continuous: true }), onChange: () => ghost.settle() }),
+    cooling: WWS.bindSegmented($("tp-seg-cooling"), (value) => commit({ cooling: value })),
+    ac: WWS.bindSlider($("tp-ac-set"), { format: roomText, widest: offReason.ac, onInput: (value) => commit({ acSet: value }, { continuous: true }), onChange: () => ghost.settle() }),
+    outfit: WWS.bindSegmented($("tp-seg-outfit"), (value) => commit({ outfit: value })),
+    bedding: WWS.bindSegmented($("tp-seg-bedding"), (value) => commit({ bedding: value })),
+    hands: WWS.bindSwitch($("tp-hands"), { words: ["이불 속", "내놓음"], onChange: (on) => { pins.duvet.classList.remove("tp-pin--invite"); commit({ handsOut: on }); } }),
+    shower: WWS.bindSegmented($("tp-seg-shower"), (value) => commit({ shower: value })),
+    before: WWS.bindSlider($("tp-before"), { format: showerBeforeText, widest: offReason.before, onInput: (value) => commit({ showerBefore: value }, { continuous: true }), onChange: () => ghost.settle() }),
+  };
+  function renderControls() {
+    controls.season.set(state.season);
+    controls.room.set(state.roomStart);
+    controls.cooling.set(state.cooling);
+    controls.ac.set(state.acSet);
+    controls.outfit.set(state.outfit);
+    controls.bedding.set(state.bedding);
+    controls.hands.set(state.handsOut);
+    controls.shower.set(state.shower);
+    controls.before.set(state.showerBefore);
+    // 효과 없는 조절은 숨기지 않는다. 꺼 두고 값 자리에 이유를 적는다. 맞춰 둔 값은 버리지 않는다
+    if (state.cooling === "ac") controls.ac.enable(); else controls.ac.disable(offReason.ac);
+    if (state.shower !== "none") controls.before.enable(); else controls.before.disable(offReason.before);
+  }
 
-function toggleHands() {
-  controls.handsOut.checked = !controls.handsOut.checked;
-  blanketHotspot.setAttribute("aria-pressed", String(controls.handsOut.checked));
-  rebuild();
-}
+  /* ── 상태를 바꾸는 한 곳 ── */
+  function commit(patch, options) {
+    const o = options || {};
+    const next = Object.assign({}, state, patch);
+    if (WWS.sameState(state, next)) { renderControls(); return; }
+    ghost.keep({ result, cooling: state.cooling, latency: latencyText(result), wake: wakeText(result) }, Boolean(o.continuous));
+    Object.assign(state, next);
+    result = simulate(state);
+    render();
+  }
 
-blanketHotspot.addEventListener("click", toggleHands);
-// SVG의 <g>는 버튼이 아니라서 스페이스·엔터가 저절로 먹지 않는다.
-blanketHotspot.addEventListener("keydown", (event) => {
-  if (event.key !== "Enter" && event.key !== " ") return;
-  event.preventDefault();
-  toggleHands();
-});
+  const statusEl = $("tp-status");
+  const statusMain = statusEl.querySelector('[data-status="main"]');
+  const statusHint = statusEl.querySelector('[data-status="hint"]');
+  const chips = Array.from(root.querySelectorAll(".chip[data-preset]")).filter((chip) => chip.dataset.preset !== "reset");
+  const tryButtons = Array.from(root.querySelectorAll("[data-try]"));
+  const legendGhost = $("tp-legend-ghost");
+  const valueEls = { latency: $("tp-read-latency").querySelector(".readout__value"), wake: $("tp-read-wake").querySelector(".readout__value") };
 
-// 차트 크기가 바뀌는 순간에만 다시 그린다. 리사이즈마다 그리면 헛일이다.
-let wasNarrow = isNarrow();
-window.addEventListener("resize", () => {
-  if (isNarrow() === wasNarrow) return;
-  wasNarrow = isNarrow();
-  renderChart();
-});
+  // 하룻밤 전체의 결과: 재생 위치와 무관하다. 설정을 바꾸면 재생 없이 곧바로 바뀐다
+  function renderNight() {
+    const asleep = result.latency !== null && result.latency > 0;
+    setOut("latency", asleep ? String(result.latency) : latencyText(result));
+    setOut("latency-unit", asleep ? "분" : "");
+    valueEls.latency.dataset.size = asleep ? "figure" : "words";
+    const wakes = result.wakeHours.length;
+    setOut("wake", wakes ? String(wakes) : "없음");
+    setOut("wake-unit", wakes ? "번" : "");
+    valueEls.wake.dataset.size = wakes ? "figure" : "word";
+    setOut("latency-note", result.onsetHour === null ? "새벽 4시까지 문턱을 넘지 못합니다" : clockLabel(result.onsetHour) + "에 잠듭니다");
+    setOut("wake-note", wakes ? result.wakeHours.map(clockLabel).join(" · ") + "에 깹니다" : result.onsetHour === null ? "잠들지 못한 밤" : "새벽 4시까지");
 
-rebuild();
-requestAnimationFrame(frame);
+    const before = ghost.previous;
+    WWS.showDelta(root.querySelectorAll('[data-delta="latency"]'), before ? {
+      from: before.result.latency, to: result.latency, unit: "분", fromText: before.latency, toText: latencyText(result),
+    } : null);
+    WWS.showDelta(root.querySelectorAll('[data-delta="wake"]'), before ? {
+      from: before.result.wakeHours.length, to: wakes, unit: "번", fromText: before.wake, toText: wakeText(result),
+    } : null);
+    legendGhost.hidden = !before;
+
+    WWS.pressed(chips, (chip) => WWS.sameState(state, presets[chip.dataset.preset]));
+    WWS.pressed(tryButtons, (button) => WWS.sameState(state, presets[button.dataset.try]));
+  }
+  let statusKey = "";
+  function renderStatus(sample) {
+    const status = statusFor(state, result, sample);
+    const key = status.main + "|" + status.hint;
+    if (key === statusKey) return;
+    statusKey = key;
+    statusMain.textContent = status.main;
+    statusHint.textContent = status.hint;
+    statusHint.hidden = !status.hint;
+    WWS.flash(statusEl, "is-fresh");
+  }
+
+  /* ── 지금 이 순간: 재생 위치의 표본 하나로 장면 · 온도계 · 몫 막대 · 순간값을 그린다 ── */
+  const pathEls = {};
+  root.querySelectorAll("[data-path]").forEach((node) => { pathEls[node.dataset.path] = node; });
+  const needEl = $("tp-paths-need");
+  function renderMoment() {
+    const hour = play.time;
+    const sample = sampleAt(result, hour);
+    const clock = clockLabel(sample.hour);
+    setOut("clock", clock);
+    setOut("thermo-room", sample.room.toFixed(1));
+    setOut("thermo-core", sample.core.toFixed(2) + "°");
+    setOut("core", coreText(sample));
+    setOut("core-short", sample.core.toFixed(2));
+    setOut("drop", dropText(sample));
+    setOut("room", roomText(sample.room));
+    setOut("distal", roomText(sample.distal));
+    setOut("perfusion", Math.round(sample.perfusion * 100) + "%");
+    setOut("dump", percentOfNeed(sample.dump) + "%");
+    setOut("by-distal", percentOfNeed(sample.byDistal) + "%");
+    setOut("by-trunk", percentOfNeed(sample.byTrunk) + "%");
+    setOut("by-sweat", percentOfNeed(sample.bySweat) + "%");
+    setOut("need-note", sample.inBed ? "" : "깨어 움직이는 눕기 전에는 그 눈금이 190%에 있습니다.");
+    [["distal", sample.byDistal], ["trunk", sample.byTrunk], ["sweat", sample.bySweat]].forEach((entry) => {
+      const width = clamp(entry[1] / needed / pathsMax, 0, 1) * 100;
+      pathEls[entry[0]].style.setProperty("--w", width.toFixed(2) + "%");
+      setData(pathEls[entry[0]], "empty", String(width < 0.15));
+    });
+    needEl.style.setProperty("--at", ((sample.load / needed / pathsMax) * 100).toFixed(2) + "%");
+    renderStatus(sample);
+    renderScene(sample, hour);
+    moveNow(hour, sample);
+  }
+
+  /* ── 그래프: 가로축이 곧 시각 옮기기다 ── */
+  const chartEl = $("tp-chart");
+  let xScale = null;
+  let coreScale = null;
+  let nowLine = null;
+  let nowDot = null;
+  function moveNow(hour, sample) {
+    if (!nowLine || !xScale) return;
+    nowLine.move(xScale(hour));
+    nowLine.label(clockLabel(sample.hour));
+    nowDot.setAttribute("cy", coreScale(sample.core).toFixed(1));
+  }
+  function drawChart() {
+    const narrow = chartEl.clientWidth < chartSize.narrowBelow;
+    const fr = chart.frame(chartEl, { height: narrow ? chartSize.narrowHeight : chartSize.height, margin: { top: 30, right: narrow ? 10 : 18, bottom: 26, left: 40 } });
+    const plot = fr.plot;
+    const coreBottom = plot.bottom - chartSize.roomBand - chartSize.roomGap;
+    const roomTop = plot.bottom - chartSize.roomBand;
+    const x = chart.scale(night.start, night.end, plot.left, plot.right);
+    const y = chart.scale(chartSize.coreMin, chartSize.coreMax, coreBottom, plot.top);
+    const yRoom = chart.scale(chartSize.roomMin, chartSize.roomMax, plot.bottom, roomTop);
+    xScale = x;
+    coreScale = y;
+    const samples = result.samples;
+    const pathOf = (list, scale, pick, from, to) => chart.line(list.slice(from, to + 1).map((s) => [x(s.hour), scale(pick(s))]));
+    const core = (s) => s.core;
+    const room = (s) => s.room;
+    const text = (attrs, words) => fr.add("text", attrs, words);
+
+    // 눕기 전 한 시간은 조금 어둡게 덮고, 눕는 시각에 세로선을 세운다
+    fr.add("rect", { class: "tp-c-prebed", x: plot.left, y: plot.top, width: x(night.bedtime) - plot.left, height: plot.bottom - plot.top });
+    [36.5, 37].forEach((tick) => fr.add("line", { class: "c-grid", x1: plot.left, x2: plot.right, y1: y(tick), y2: y(tick) }));
+    [36, 36.5, 37].forEach((tick) => text({ class: "c-num", x: plot.left - 8, y: y(tick) + 4, "text-anchor": "end" }, tick.toFixed(1)));
+    text({ class: "c-quiet", x: plot.left - 8, y: y(37) - 12, "text-anchor": "end" }, "°C");
+    fr.add("line", { class: "tp-c-bedline", x1: x(night.bedtime), x2: x(night.bedtime), y1: plot.top, y2: plot.bottom });
+    text({ class: "c-quiet c-halo", x: x(night.bedtime) + 6, y: coreBottom - 7 }, "취침 23시");
+    text({ class: "c-quiet c-halo", x: x(night.bedtime) - 6, y: coreBottom - 7, "text-anchor": "end" }, narrow ? "" : "눕기 전");
+
+    // 밤 전체의 낙폭(부 기준선)
+    const goalY = y(startCore - nightGoal);
+    fr.add("line", { class: "tp-c-goal", x1: plot.left, x2: plot.right, y1: goalY, y2: goalY });
+    // 잠드는 문턱(주 기준선): 누운 뒤에만 뜻이 있다. 불쾌감만큼 내려간다
+    const threshold = (s) => startCore - s.threshold;
+    fr.add("path", { class: "tp-c-threshold", d: pathOf(samples, y, threshold, 60, 360) });
+    const thresholdEnd = y(threshold(samples[360]));
+    const goalLabelY = goalY - 6;
+    // 문턱의 이름은 곡선이 없는 쪽에: 잠든 밤에는 곡선이 문턱 아래로 내려가 있고, 못 잔 밤에는 문턱 위에 떠 있다
+    const thresholdLabelY = y(samples[360].core) > thresholdEnd ? thresholdEnd - 7 : thresholdEnd + 16;
+    text({ class: "c-quiet c-halo", x: plot.left + 5, y: goalLabelY }, narrow ? "−1.0도" : "−1.0도 (밤 전체의 낙폭)");
+    text({ class: "c-strong c-halo", x: plot.right - 2, y: thresholdLabelY, "text-anchor": "end" }, "잠드는 문턱");
+
+    // 이상적인 조건(회색 점선) · 바꾸기 직전(가는 실선) · 지금의 밤
+    fr.add("path", { class: "c-base", d: pathOf(idealResult.samples, y, core, 0, 360) });
+    const idealEndY = y(idealResult.samples[360].core);
+    text({ class: "c-quiet c-halo", x: plot.right - 2, y: Math.min(idealEndY + 16, coreBottom - 2), "text-anchor": "end" }, "이상적인 조건");
+    const before = ghost.previous;
+    if (before) fr.add("path", { class: "c-ghost", style: "--tone: var(--moon)", d: pathOf(before.result.samples, y, core, 0, 360) });
+    const onsetAt = result.onsetHour === null ? null : indexAt(result.onsetHour);
+    fr.add("path", { class: "tp-c-core tp-c-core--awake", d: pathOf(samples, y, core, 0, onsetAt === null ? 360 : onsetAt) });
+    if (onsetAt !== null) fr.add("path", { class: "tp-c-core tp-c-core--asleep", d: pathOf(samples, y, core, onsetAt, 360) });
+
+    // 씻은 시각: 22시 전이면 왼쪽 끝에 같은 이름표를 남긴다
+    if (state.shower !== "none") {
+      const washed = showerHour(state);
+      const off = washed < night.start - 1e-9;
+      const at = off ? plot.left : x(washed);
+      const peak = y(sampleAt(result, Math.max(washed, night.start)).core);
+      const late = !off && washed > night.bedtime - 0.34;
+      fr.add("line", { class: "tp-c-shower", x1: at, x2: at, y1: Math.max(plot.top + 2, peak - 20), y2: peak - 5 });
+      text({ class: "c-halo tp-c-showername", x: late ? at - 5 : at + 5, y: Math.max(plot.top + 11, peak - 12), "text-anchor": late ? "end" : "start" }, (off ? "‹ " : "") + showers[state.shower].label);
+    }
+    // 밤중에 깬 때
+    result.wakeHours.forEach((woke) => {
+      const s = sampleAt(result, woke);
+      const cx = x(s.hour);
+      const cy = y(s.core) - 3;      // 세모의 끝이 곡선에 닿는다: 옆을 지나는 직전 밤의 선이 아니라 이 밤의 표시임이 보인다
+      fr.add("path", { class: "tp-c-wake", d: "M" + (cx - 5.5).toFixed(1) + " " + (cy - 8).toFixed(1) + "h11l-5.5 8z" });
+      text({ class: "c-quiet c-halo", x: cx, y: cy - 12, "text-anchor": "middle" }, "깸");
+    });
+    // 잠든 순간
+    if (onsetAt !== null) {
+      const s = samples[onsetAt];
+      const flip = x(s.hour) > plot.right - 86;
+      fr.add("circle", { class: "c-dot", style: "--tone: var(--moon)", cx: x(s.hour), cy: y(s.core), r: 4.5 });
+      text({ class: "c-strong c-halo", x: x(s.hour) + (flip ? -9 : 9), y: y(s.core) - 9, "text-anchor": flip ? "end" : "start" }, clockLabel(s.hour) + " 잠듦");
+    }
+
+    // 방 온도 띠: 같은 시간축의 작은 그림. 선풍기를 켜도 이 선은 움직이지 않는다
+    fr.add("line", { class: "tp-c-divide", x1: plot.left, x2: plot.right, y1: roomTop - 6, y2: roomTop - 6 });
+    text({ class: "c-quiet", x: plot.left + 4, y: roomTop - 12 }, "방 온도");
+    const refY = yRoom(idealRoom);
+    // 기준 점선은 양 끝 값의 자리만큼 안쪽에서 긋는다(값 글자 옆에 점선 토막이 남지 않게)
+    fr.add("line", { class: "tp-c-roomref", x1: plot.left + roomValueInset, x2: plot.right - roomValueInset, y1: refY, y2: refY });
+    text({ class: "c-quiet c-halo", x: plot.right - 2, y: roomTop - 12, "text-anchor": "end" }, "점선은 이상적인 침실 18.3도");
+    if (before) fr.add("path", { class: "c-ghost", style: "--tone: var(--text-2)", d: pathOf(before.result.samples, yRoom, room, 0, 360) });
+    fr.add("path", { class: "tp-c-room", d: pathOf(samples, yRoom, room, 0, 360) });
+    // 양 끝의 값은 선 위에 얹는다(글자 둘레의 바탕색이 선을 끊는다). 선 위나 아래에 두면 기준 점선이나 시간축과 부딪친다
+    const roomEnd = samples[360].room;
+    text({ class: "c-num c-halo tp-c-roomvalue", x: plot.left + 2, y: yRoom(samples[0].room) + 4 }, samples[0].room.toFixed(1) + "°");
+    text({ class: "c-num c-halo tp-c-roomvalue", x: plot.right, y: yRoom(roomEnd) + 4, "text-anchor": "end" }, roomEnd.toFixed(1) + "°");
+    // 냉방만 바꿨는데 방 온도 선이 그대로일 때(선풍기): 그 사실을 적는다. 심부 곡선만 내려간 까닭이 방이 아님을 보인다
+    if (before && before.cooling !== state.cooling) {
+      const same = before.result.samples.every((s, at) => Math.abs(s.room - samples[at].room) < 0.05);
+      const moved = before.result.latency !== result.latency || before.result.wakeHours.length !== result.wakeHours.length;
+      if (same && moved) text({ class: "c-note__text c-halo", x: (plot.left + plot.right) / 2, y: yRoom(samples[180].room) - 8, "text-anchor": "middle" }, "방 온도는 바꾸기 전과 같습니다");
+    }
+
+    chart.axisX(fr, { scale: x, ticks: chart.hourTicks(night.start, night.end, narrow ? 2 : 1) });
+    // 선 위의 시각 글자는 공용 '지금' 선이 달고 옮긴다(label). 여기서는 곡선 위의 현재값 점만 얹는다
+    nowLine = chart.nowLine(fr, { grip: true, at: x(play.time), labelClass: "c-strong c-num" });
+    nowDot = WWS.create("circle", { class: "tp-c-nowdot", cx: 0, cy: 0, r: 4 });
+    nowLine.node.append(nowDot);
+    moveNow(play.time, sampleAt(result, play.time));
+  }
+  function drawTable() {
+    const rows = [];
+    for (let at = 0; at <= 360; at += 60) {
+      const s = result.samples[at];
+      rows.push([WWS.formatHour(Math.round(s.hour)), coreText(s), dropText(s), roomText(s.room), roomText(s.distal), percentOfNeed(s.dump) + "%", coreText(idealResult.samples[at])]);
+    }
+    chart.table($("tp-table"), { caption: "한 시간마다의 값", columns: ["시각", "심부 온도", "22시 대비", "방 온도", "손발 피부", "열 방출", "이상적인 조건의 심부"], rows, across: true });
+  }
+
+  /* ── 재생 · 시각 옮기기 ── */
+  let scrubber = null;
+  const play = WWS.playback({
+    from: night.start, to: night.end, duration: nightSeconds,
+    onUpdate: (time) => { if (scrubber) scrubber.set(time); renderMoment(); },
+  });
+  const readAt = (hour) => { const s = sampleAt(result, hour); return clockLabel(s.hour) + ", 심부 온도 " + s.core.toFixed(2) + "도, " + (s.inBed ? (s.asleep ? "잠든 뒤" : "누운 뒤") : "눕기 전"); };
+  scrubber = chart.hover(chartEl, {
+    mode: "scrub", from: night.start, to: night.end, start: night.start, step: stepHours, bigStep: scrubBigStep,
+    toValue: (px) => (xScale ? xScale.invert(px) : night.start),
+    format: readAt,
+    // 손으로 시각을 옮기면 재생은 멈춘다
+    onChange: (hour) => { play.pause(); play.seek(hour); },
+  });
+  WWS.bindTransport($("tp-transport"), play, { format: clockLabel, step: stepHours, bigStep: scrubBigStep });
+  WWS.bindTransport($("tp-transport-near"), play, { format: clockLabel, step: stepHours, bigStep: scrubBigStep });
+
+  /* ── 지름길 · 해보기 ── */
+  root.querySelectorAll(".chip[data-preset]").forEach((chip) => chip.addEventListener("click", () => {
+    if (chip.dataset.preset !== "reset") { commit(presets[chip.dataset.preset]); return; }
+    // 기본값으로: 모든 설정이 기본, 시각은 22시, 재생은 멈춘다. 직전 밤도 지운다(견줄 것이 없다)
+    play.pause();
+    ghost.clear();
+    Object.assign(state, defaults);
+    result = simulate(state);
+    aimDuvet(true);
+    play.seek(night.start);
+    render();
+  }));
+  const stripCell = (name) => { const node = root.querySelector('.strip [data-out="' + name + '"]'); return node ? node.closest("div") : null; };
+  const tryPoints = {
+    base: () => [stripCell("latency"), $("tp-read-latency"), chartEl],
+    tuck: () => [stripCell("latency"), $("tp-read-latency"), $("tp-paths")],
+    summer: () => [stripCell("latency"), $("tp-read-latency"), stripCell("wake"), $("tp-read-wake")],
+    fan: () => [stripCell("latency"), $("tp-read-latency"), chartEl],
+    ac: () => [stripCell("wake"), $("tp-read-wake"), chartEl],
+    bathEarly: () => [stripCell("latency"), $("tp-read-latency"), chartEl],
+    bathLate: () => [stripCell("latency"), $("tp-read-latency"), chartEl],
+    winter: () => [stripCell("latency"), $("tp-read-latency"), statusEl],
+    winterTuck: () => [stripCell("latency"), $("tp-read-latency"), statusEl],
+  };
+  tryButtons.forEach((button) => WWS.bindTry(button, {
+    apply: () => {
+      const name = button.dataset.try;
+      // 견주는 해보기는 견줄 밤부터 세운다: 선풍기 · 에어컨은 한여름 밤과, 눕기 직전 목욕은 한 시간 전 목욕과, 손발 넣기는 한겨울 밤과
+      if (tryAgainst[name] && !WWS.sameState(state, presets[name])) commit(presets[tryAgainst[name]]);
+      commit(presets[name]);
+      if (name === "base") {
+        // 첫 해보기는 밤을 처음부터 흘려 보낸다. 움직임 줄이기에서는 잠든 시각의 그림을 세워 둔다
+        play.pause();
+        if (reduced()) play.seek(result.onsetHour === null ? tryShowHour : result.onsetHour);
+        else { play.seek(night.start); play.play(); }
+      } else if (!play.playing && play.time < night.bedtime) {
+        play.seek(tryShowHour);
+      }
+    },
+    points: tryPoints[button.dataset.try],
+    focus: statusEl,
+  }));
+
+  function render() {
+    renderControls();
+    dressUp();
+    aimDuvet(false);
+    renderNight();
+    drawChart();
+    drawTable();
+    renderMoment();
+  }
+
+  // 열화상 눈금: 몸의 색과 같은 정의(thermalStops + --tp-thermal-N)에서 만든다. 숫자는 제 온도의 자리에 놓는다
+  (function buildScale() {
+    const bar = $("tp-scale-bar");
+    const low = thermalStops[0];
+    const span = thermalStops[thermalStops.length - 1] - low;
+    const at = (celsius) => (((celsius - low) / span) * 100).toFixed(2) + "%";
+    bar.style.background = "linear-gradient(to right, " + thermalStops.map((stop, n) => "var(--tp-thermal-" + n + ") " + at(stop)).join(", ") + ")";
+    thermalScaleTicks.forEach((tick) => {
+      const label = document.createElement("span");
+      label.textContent = tick + "°";
+      label.style.setProperty("--at", at(tick));
+      bar.append(label);
+    });
+  })();
+
+  // 검증 스크립트와 화면 점검이 시각을 옮기고 지금 상태를 읽는 창구
+  window.WWS_TEMPERATURE.screen = {
+    seek: (hour) => { play.pause(); play.seek(hour); },
+    time: () => play.time,
+    playing: () => play.playing,
+    state: () => Object.assign({}, state),
+  };
+
+  placeScene();
+  if (narrowQuery.addEventListener) narrowQuery.addEventListener("change", placeScene);
+  WWS.observeWidth(frameEl, placeScene);
+  aimDuvet(true);
+  render();
+  WWS.observeWidth(chartEl, drawChart);
+})();

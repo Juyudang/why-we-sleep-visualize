@@ -1,72 +1,316 @@
 <!doctype html>
 <html lang="ko">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Why We Sleep Visual Notes</title>
-    <link rel="stylesheet" href="../styles.css" />
-  </head>
-  <body>
-    <main class="app-shell home-shell">
-      <section class="home-hero" aria-labelledby="home-title">
-        <h1 id="home-title">우리는 왜 잠을 자야 할까</h1>
-        <p>
-          Matthew Walker의 책에서 다루는 수면, 생체리듬, 기억, 카페인 같은 개념들을
-          직접 조작하고 관찰할 수 있는 작은 시각화 모음입니다.
-        </p>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>우리는 왜 잠을 자야 할까 — Visual Notes</title>
+  <meta name="description" content="매튜 워커의 『우리는 왜 잠을 자야 할까』에서 다루는 개념을 직접 조작하고 관찰하는 작은 시각화 모음.">
+  <meta name="theme-color" content="">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../styles.css?v=2">
+</head>
+<body class="page">
+  <a class="skip-link" href="#index">장면 목록으로 건너뛰기</a>
+  <header data-site-header></header>
 
-        <div class="scroll-cue" aria-hidden="true">
-          <svg viewBox="0 0 72 96" role="img">
-            <path
-              d="M14 6 C 8 30, 10 52, 26 66 C 38 76, 52 72, 54 58 C 55 48, 47 44, 42 50 C 36 57, 44 74, 60 82"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="5"
-              stroke-linecap="round"
-            />
-            <path d="M60 82 L 44 80 M60 82 L 56 67" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" />
-          </svg>
-          <span>아래에서 골라보세요</span>
+  <main class="home">
+    <!-- 첫인상: 이 사이트의 태도를 먼저 말하고, 무엇에 관한 곳인지는 그림이 말한다 -->
+    <section class="home-hero" aria-labelledby="home-title">
+      <!-- 밤하늘과 달. 헤더의 초승달, 장면 창밖의 달과 같은 빛이다 -->
+      <div class="home-sky" aria-hidden="true"><span class="home-sky__moon"></span></div>
+      <div class="home-hero__copy">
+        <h1 class="home-hero__title" id="home-title">우리는 왜 잠을 자야 할까</h1>
+        <p class="home-hero__lead">매튜 워커의 책에서 다루는 수면, 생체리듬, 기억, 카페인 같은 개념들을 직접 조작하고 관찰할 수 있는 작은 시각화 모음입니다.</p>
+        <p class="home-hero__why">글로 읽으면 “그렇구나” 하고 넘어가게 되는 개념들이 있습니다. 아데노신이 쌓인다거나, 눈이 몇 초 감긴다거나 하는 것들이요. 직접 값을 바꿔보고 겪어보면 다르게 남을 것 같아서 만들고 있습니다.</p>
+      </div>
+
+      <!-- 도판: 그리기는 ../home.js가 공용 그래프 도구로 한다(폭이 바뀌어도 글자는 12px 그대로) -->
+      <figure class="home-hero__art" aria-labelledby="home-fig">
+        <div class="chart__plot" id="home-hyp" role="img" aria-label="하룻밤의 수면 단계 개념도. 깊은 잠은 밤의 앞쪽에, 렘수면은 새벽에 몰려 있습니다."></div>
+        <figcaption class="figcap" id="home-fig"><span class="figcap__no" data-fig></span><span class="figcap__name">하룻밤의 수면 단계</span><span class="figcap__note">실제 기록이 아니라 모양만 옮긴 그림입니다.</span><span class="badge">개념 모델</span></figcaption>
+        <!-- 그림 속 주석이 들어갈 자리가 없는 좁은 폭에서만 보인다(home.js가 켠다). 그림만 남으면 무엇을 보라는지 알 수 없다 -->
+        <p class="caption" id="home-hyp-say" hidden>깊은 잠은 밤의 앞쪽에, 렘수면은 새벽에 몰립니다.</p>
+      </figure>
+    </section>
+
+    <!-- 아래 목록 전체로 시선을 내린다 -->
+    <h2 class="home-pointer">
+      <svg viewBox="0 0 34 40" aria-hidden="true"><path d="M6 3 C4 16 10 27 24 31 M16 25 L25 31 L15 37"/></svg>
+      <span id="index-title">아래에서 골라보세요</span>
+      <span class="home-pointer__rule" aria-hidden="true"></span>
+      <span class="home-pointer__count" data-viz-count></span>
+    </h2>
+
+    <!-- 장면 목록: nav.js의 visualizations가 채운다. 그림은 아래 template에서 가져간다 -->
+    <ol class="index" id="index" data-viz-list aria-labelledby="index-title">
+      <li class="index__noscript"><noscript>이 목록은 자바스크립트로 만들어집니다. 브라우저에서 자바스크립트를 켜주세요.</noscript></li>
+    </ol>
+
+    <section class="home-about" aria-labelledby="about-title">
+      <h2 class="section-title" id="about-title">이 프로젝트는</h2>
+      <div class="home-about__body">
+        <p>매튜 워커의 <a href="https://product.kyobobook.co.kr/detail/S000000582009" target="_blank" rel="noopener">『우리는 왜 잠을 자야 할까』<span class="visually-hidden"> (새 창)</span></a>를 읽으면서 인상적이었던 내용을 하나씩 인터랙티브한 장면으로 만들어보는 개인 프로젝트입니다.</p>
+      </div>
+      <!-- 수치 고지와 저장소·책 링크는 모든 페이지의 바닥글에 있다(nav.js). 여기서 되풀이하지 않는다 -->
+      <div class="home-about__notes">
+        <div class="home-about__note">
+          <span class="badge badge--ref">책에 대하여</span>
+          <p>책 자체에 대해서도, 2019년 Alexey Guzey가 통계 인용과 단정적인 서술을 두고 <a href="https://guzey.com/books/why-we-sleep/" target="_blank" rel="noopener">상세한 비판<span class="visually-hidden"> (새 창)</span></a>을 제기한 적이 있습니다. 큰 그림(수면은 중요하다)은 견고하지만 개별 수치는 원논문을 확인하는 편이 안전합니다.</p>
         </div>
-      </section>
+      </div>
+    </section>
+  </main>
 
-      <section id="vizList" class="viz-grid" aria-label="시각화 목록">
-        <noscript>
-          <p>이 목록은 자바스크립트로 만들어집니다. 브라우저에서 자바스크립트를 켜주세요.</p>
-        </noscript>
-      </section>
+  <footer data-site-footer></footer>
 
-      <footer class="home-about" aria-labelledby="about-title">
-        <div class="home-about-main">
-          <h2 id="about-title">이 프로젝트는</h2>
-          <p>
-            매튜 워커의
-            <a href="https://product.kyobobook.co.kr/detail/S000000582009" target="_blank" rel="noopener">
-              『우리는 왜 잠을 자야 할까』</a>를 읽으면서 인상적이었던 내용을
-            하나씩 인터랙티브한 장면으로 만들어보는 개인 프로젝트입니다.
-          </p>
-          <p>
-            글로 읽으면 "그렇구나" 하고 넘어가게 되는 개념들이 있습니다.
-            아데노신이 쌓인다거나, 눈이 몇 초 감긴다거나 하는 것들이요.
-            직접 값을 바꿔보고 겪어보면 다르게 남을 것 같아서 만들고 있습니다.
-          </p>
-          <p class="home-about-note">
-            시뮬레이터의 숫자는 체감을 위해 조정한 값이지 과학적 수치가 아닙니다.
-            출처가 있는 데이터는 각 그래프 캡션에 따로 표시해뒀습니다.
-          </p>
-        </div>
+  <!-- 장면 목록의 작은 도판. 장면마다 본편의 한 컷을 옮긴다(도판만 보고 어느 장면인지 알 수 있게).
+       · 화판은 240×120이고, 가운데 정사각(x 60~180)이 좁은 화면의 구도다. 주인공은 그 안에 온전히 두고
+         양 날개(0~60, 180~240)에는 잘려도 되는 것만 둔다: 이어지는 곡선, 바닥, 곁의 가구.
+         틀이 정사각이 되면 preserveAspectRatio="xMidYMid slice"가 가운데를 채워 보인다(넓은 틀에서는 전부 보인다).
+       · 색은 한 장에 둘까지(--a, --b) + 달빛. 본편과 같은 개념의 토큰이거나 그 장면이 실제로 쓰는 물감이다.
+         장면 전용 물감(--ms-* · --am-* · --tp-*)에는 그 절이 없을 때 쓸 가장 가까운 공용 토큰을 뒤에 적는다.
+       · 붓(.art-*)과 선 굵기는 styles.css "11. 홈"에 있다. 여기에는 색 리터럴을 적지 않는다.
+       · id는 art-<장면>-<이름>으로 적는다. 목록에 한 번씩만 복제되므로 그것으로 겹치지 않는다.
+       · 긴 숫자 줄(지수 곡선 · 뇌파 · 피질의 주름)은 식으로 뽑은 것이다. 어떤 식인지는 그 자리에 적었다. -->
 
-        <div class="home-about-links">
-          <a href="https://github.com/Juyudang/why-we-sleep-visualize" target="_blank" rel="noopener">
-            GitHub 저장소 <span aria-hidden="true">↗</span>
-          </a>
-          <a href="https://product.kyobobook.co.kr/detail/S000000582009" target="_blank" rel="noopener">
-            책 보러 가기 <span aria-hidden="true">↗</span>
-          </a>
-        </div>
-      </footer>
-    </main>
+  <!-- 01: 차오르는 아데노신(초록)이 몸시계의 잠드는 선(보라)을 뚫는 한 점, 그 오른쪽이 잠든 여덟 시간.
+       가로 7 = 1시간. 초록은 깨어 있는 동안 1−e^(−t/τ)로 차고(τ = 120), 자는 동안 e^(−t/27)로 빠진다 -->
+  <template data-art="sleep_pressure_sim">
+    <svg viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice" style="--a: var(--d-adenosine); --b: var(--d-clock)">
+      <defs>
+        <linearGradient id="art-sp-rise" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="art-stop-a" stop-opacity=".46"/><stop offset="1" class="art-stop-a" stop-opacity=".05"/></linearGradient>
+      </defs>
+      <rect class="art-moon" x="112" y="16" width="56" height="84" opacity=".1"/>
+      <path class="art-moon-line" d="M112 16H168" opacity=".75"/>
+      <path class="art-b" opacity=".1" d="M-14 80C-11.7 79.5 -7.3 79.7 0 77C7.3 74.3 19.3 68.8 30 64C40.7 59.2 53.3 52 64 48C74.7 44 86 40.7 94 40C102 39.3 106.3 40.8 112 44C117.7 47.2 123 54.2 128 59C133 63.8 137.7 69.7 142 73C146.3 76.3 149.7 78.3 154 79C158.3 79.7 160.7 79.5 168 77C175.3 74.5 187.3 68.8 198 64C208.7 59.2 222.7 52 232 48C241.3 44 250.3 41.3 254 40V100H-14Z"/>
+      <path fill="url(#art-sp-rise)" d="M0 93C2.7 91.3 10.7 86.1 16 82.9C21.3 79.8 26.7 76.9 32 74.1C37.3 71.3 42.7 68.8 48 66.4C53.3 64 58.7 61.7 64 59.6C69.3 57.5 74.7 55.6 80 53.7C85.3 51.9 90.7 50.1 96 48.5C101.3 46.9 109.3 44.8 112 44C113.3 46.4 117.3 54.2 120 58.4C122.7 62.6 125.3 66 128 69.1C130.7 72.2 133.3 74.7 136 77C138.7 79.3 141.3 81.2 144 82.9C146.7 84.6 149.3 86 152 87.3C154.7 88.6 157.3 89.6 160 90.6C162.7 91.5 166.7 92.6 168 93C171 91.1 180 85.2 186 81.8C192 78.3 198 75.1 204 72.1C210 69.1 216 66.3 222 63.7C228 61.2 237 57.8 240 56.6V100H0Z"/>
+      <path class="art-hair" d="M0 100H240M28 100v3M70 100v3M112 100v3M154 100v3M196 100v3M238 100v3"/>
+      <path class="art-b-line" d="M-14 80C-11.7 79.5 -7.3 79.7 0 77C7.3 74.3 19.3 68.8 30 64C40.7 59.2 53.3 52 64 48C74.7 44 86 40.7 94 40C102 39.3 106.3 40.8 112 44C117.7 47.2 123 54.2 128 59C133 63.8 137.7 69.7 142 73C146.3 76.3 149.7 78.3 154 79C158.3 79.7 160.7 79.5 168 77C175.3 74.5 187.3 68.8 198 64C208.7 59.2 222.7 52 232 48C241.3 44 250.3 41.3 254 40"/>
+      <path class="art-a-line" d="M0 93C2.7 91.3 10.7 86.1 16 82.9C21.3 79.8 26.7 76.9 32 74.1C37.3 71.3 42.7 68.8 48 66.4C53.3 64 58.7 61.7 64 59.6C69.3 57.5 74.7 55.6 80 53.7C85.3 51.9 90.7 50.1 96 48.5C101.3 46.9 109.3 44.8 112 44C113.3 46.4 117.3 54.2 120 58.4C122.7 62.6 125.3 66 128 69.1C130.7 72.2 133.3 74.7 136 77C138.7 79.3 141.3 81.2 144 82.9C146.7 84.6 149.3 86 152 87.3C154.7 88.6 157.3 89.6 160 90.6C162.7 91.5 166.7 92.6 168 93C171 91.1 180 85.2 186 81.8C192 78.3 198 75.1 204 72.1C210 69.1 216 66.3 222 63.7C228 61.2 237 57.8 240 56.6"/>
+      <circle class="art-moon" cx="112" cy="44" r="8.5" opacity=".2"/>
+      <circle class="art-ring" cx="112" cy="44" r="3.8"/>
+      <circle class="art-moon" cx="112" cy="44" r="1.1"/>
+      <circle class="art-ring" cx="168" cy="93" r="2"/>
+    </svg>
+  </template>
 
-    <script src="../nav.js"></script>
-  </body>
+  <!-- 02: 운전석에서 본 밤의 고속도로. 소실점으로 모이는 노란 중앙선 두 줄과 흰 점선, 마주 오는 전조등, 위아래에서 감기는 눈꺼풀.
+       차선은 선이 아니라 소실점(124, 50)에서 벌어지는 쐐기로 그린다(멀수록 가늘어야 깊이가 생긴다) -->
+  <template data-art="microsleep_sim">
+    <svg viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice" style="--a: var(--ms-line-center, var(--glow-lamp)); --b: var(--ms-lamp-warm, var(--glow-lamp-hot))">
+      <defs>
+        <linearGradient id="art-ms-sky" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="50"><stop offset="0" class="art-stop-ink1"/><stop offset="1" class="art-stop-line2"/></linearGradient>
+        <linearGradient id="art-ms-road" gradientUnits="userSpaceOnUse" x1="0" y1="50" x2="0" y2="104"><stop offset="0" class="art-stop-ink3"/><stop offset=".35" class="art-stop-line2"/><stop offset="1" class="art-stop-line3"/></linearGradient>
+        <radialGradient id="art-ms-halo"><stop offset="0" class="art-stop-b" stop-opacity=".9"/><stop offset=".3" class="art-stop-b" stop-opacity=".32"/><stop offset="1" class="art-stop-b" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect fill="url(#art-ms-sky)" width="240" height="50"/>
+      <path class="art-moon" opacity=".75" d="M96 30h.9v.9H96zM150 27h.9v.9h-.9zM84 40h.8v.8H84zM171 38h.8v.8h-.8zM136 35h.8v.8h-.8zM108 23h.8v.8h-.8zM196 44h.8v.8h-.8zM44 45h.8v.8H44z"/>
+      <path class="art-ink1" d="M0 50V47.4C22 45.8 42 47 64 46.4C86 45.8 100 47.4 124 48C150 48.6 170 45.8 196 46.4C214 46.8 228 47.6 240 47V50Z"/>
+      <rect class="art-ink3" y="50" width="240" height="70"/>
+      <path fill="url(#art-ms-road)" d="M123 50H125.4L178.6 120H-86Z"/>
+      <!-- 건너편 차로의 점선, 내 차로의 점선, 오른쪽 가장자리 선 -->
+      <path class="art-moon" opacity=".5" d="M110.6 56H111.1L106.8 58H106ZM97.2 62H98.1L89.5 66H88.1ZM70.3 74H72.1L54.9 82H52.4Z"/>
+      <path class="art-moon" opacity=".95" d="M122.1 55H122.5L121.9 57H121.3ZM120.2 60H121L119.8 64H118.7ZM116.8 69H118.3L115.9 77H113.8ZM110.4 86H113.1L108.3 102H104.4Z"/>
+      <path class="art-moon" opacity=".85" d="M124.5 50L171.4 120H175.2Z"/>
+      <path class="art-a" d="M123.9 50L30.4 120H35.6ZM123.8 50L21.8 120H27Z"/>
+      <!-- 가드레일과 반사 표지 -->
+      <path class="art-fill-line3" d="M125.5 49.9L197.5 101.8V106.7L125.5 50.4Z"/>
+      <path class="art-rule" d="M134.5 57.4V60M147.1 66.3V72M168.1 81.1V92"/>
+      <circle class="art-a" cx="134.5" cy="57.9" r=".6"/><circle class="art-a" cx="147.1" cy="67.3" r="1"/><circle class="art-a" cx="168.1" cy="83" r="1.6"/>
+      <!-- 마주 오는 차 -->
+      <circle fill="url(#art-ms-halo)" cx="111.5" cy="57" r="12"/>
+      <circle class="art-b" cx="110" cy="57" r="1.15"/><circle class="art-b" cx="113.1" cy="57" r="1.15"/>
+      <!-- 눈꺼풀: 번진 가장자리 한 겹 + 닫히는 면 -->
+      <path class="art-ink0" fill-rule="evenodd" opacity=".5" d="M-2 -2H242V122H-2ZM22 72.2Q120 -32.6 218 72.2Q120 123.4 22 72.2Z"/>
+      <path class="art-ink0" fill-rule="evenodd" d="M-2 -2H242V122H-2ZM14 72.2Q120 -40.2 226 72.2Q120 129.8 14 72.2Z"/>
+    </svg>
+  </template>
+
+  <!-- 03: 뇌의 축상 단면. 파란 속살(낮은 농도)에 달아오른 피질 띠, 가운데 나비 모양의 어두운 뇌실. 왼쪽은 색 눈금과 '지금' 표시.
+       윤곽은 본편(amyloid.js art.outline)을 0.362배로 줄인 것이고, 피질은 그 안쪽을 도는 물결(고랑 스물여섯)이다 -->
+  <template data-art="amyloid_sim">
+    <svg viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice" style="--a: var(--am-pet-3, var(--d-pressure)); --b: var(--am-pet-8, var(--d-heat))">
+      <defs>
+        <radialGradient id="art-am-core" gradientUnits="userSpaceOnUse" cx="120" cy="62" r="50"><stop offset="0" class="art-stop-a" stop-opacity=".34"/><stop offset=".55" class="art-stop-a" stop-opacity=".62"/><stop offset="1" class="art-stop-a" stop-opacity="1"/></radialGradient>
+        <path id="art-am-fold" d="M120 15.7Q125.9 10.7 130.2 17.6Q137.3 15 139.5 23.6Q146 23.1 145.5 31.6Q151.3 32.6 148.9 40.2Q154.5 41.8 151.1 48.2Q156.8 50.8 152.6 56.3Q158.2 60.3 153.4 64.9Q158.5 70.1 153.3 73.5Q157.4 80.1 151.6 82.5Q154.4 90.6 147.9 91.9Q148.1 100.5 140.9 99.7Q138.2 107.1 131.1 103.3Q126.2 109.3 120 104.3Q113.8 109.3 108.9 103.3Q101.8 107.1 99.1 99.7Q91.9 100.5 92.1 91.9Q85.6 90.6 88.4 82.5Q82.6 80.1 86.7 73.5Q81.5 70.1 86.6 64.9Q81.8 60.3 87.4 56.3Q83.2 50.8 88.9 48.2Q85.5 41.8 91.1 40.2Q88.7 32.6 94.5 31.6Q94 23.1 100.5 23.6Q102.7 15 109.8 17.6Q114.1 10.7 120 15.7Z"/>
+      </defs>
+      <rect class="art-ink0" width="240" height="120"/>
+      <path class="art-rule" d="M120 10C133 10 144.6 17.3 151.1 31C156.2 41.9 159.1 55.7 159.1 67.2C159.1 81.7 154.8 95.5 145.3 103.4C138.8 108.5 129.4 110 120 110C110.6 110 101.2 108.5 94.7 103.4C85.2 95.5 80.9 81.7 80.9 67.2C80.9 55.7 83.8 41.9 88.9 31C95.4 17.3 107 10 120 10Z"/>
+      <use href="#art-am-fold" fill="url(#art-am-core)"/>
+      <!-- 깊은 회백질 -->
+      <g class="art-a-tint">
+        <ellipse cx="105.6" cy="55" rx="4.4" ry="8.2" transform="rotate(-12 105.6 55)"/><ellipse cx="134.4" cy="55" rx="4.4" ry="8.2" transform="rotate(12 134.4 55)"/>
+        <ellipse cx="113.6" cy="65" rx="5" ry="4.4"/><ellipse cx="126.4" cy="65" rx="5" ry="4.4"/>
+      </g>
+      <!-- 뇌실 -->
+      <path class="art-ink0" d="M118.6 59.6C114.6 55 110.4 46.6 109.6 38.8C113.6 43.4 118.4 51.6 119.6 58.8ZM121.4 59.6C125.4 55 129.6 46.6 130.4 38.8C126.4 43.4 121.6 51.6 120.4 58.8ZM118.4 62.6C114.8 69 109.6 77.6 104.8 83C106.6 75.6 112.4 66.4 117.4 61.8ZM121.6 62.6C125.2 69 130.4 77.6 135.2 83C133.4 75.6 127.6 66.4 122.6 61.8Z"/>
+      <use class="art-b-cortex" href="#art-am-fold" opacity=".34" stroke-width="4.6"/>
+      <use class="art-b-cortex" href="#art-am-fold" stroke-width="2.3"/>
+      <path class="art-b-cortex" stroke-width="1.5" d="M130.4 17.1Q130.5 20.8 128.3 23.4M139.8 23.1Q136.3 27.3 135.9 32.4M145.9 31.1Q144.3 33.9 142 35.2M149.4 39.8Q146.3 43.4 142.2 44.5M151.6 47.9Q148.3 48.6 146.2 50.8M154 65Q150.3 65.4 147.5 64M153.8 73.6Q149.3 71.1 144.6 71M152.1 82.9Q148.9 81.7 147.3 79.1M148.3 92.3Q144.1 89.6 142.6 85.2M141.2 100.2Q140.2 97.2 138.1 95.5M131.2 103.9Q129.3 100.4 129.9 96.9M109.6 17.1Q109.5 20.8 111.7 23.4M100.2 23.1Q103.7 27.3 104.1 32.4M94.1 31.1Q95.7 33.9 98 35.2M90.6 39.8Q93.7 43.4 97.8 44.5M88.4 47.9Q91.7 48.6 93.8 50.8M86 65Q89.7 65.4 92.5 64M86.2 73.6Q90.7 71.1 95.4 71M87.9 82.9Q91.1 81.7 92.7 79.1M91.7 92.3Q95.9 89.6 97.4 85.2M98.8 100.2Q99.8 97.2 101.9 95.5M108.8 103.9Q110.7 100.4 110.1 96.9M120 14V39M120 106V82M84.4 60H98.4M98.4 54.4V65.6M155.6 60H141.6M141.6 54.4V65.6"/>
+      <path class="art-ink0-line" d="M120 13V37M120 107V84"/>
+      <!-- 색 눈금: 아래가 낮고 위가 높다 -->
+      <g class="art-a"><rect x="46" y="94" width="4.4" height="9" opacity=".3"/><rect x="46" y="83" width="4.4" height="9" opacity=".5"/><rect x="46" y="72" width="4.4" height="9" opacity=".75"/><rect x="46" y="61" width="4.4" height="9"/></g>
+      <g class="art-b"><rect x="46" y="50" width="4.4" height="9" opacity=".5"/><rect x="46" y="39" width="4.4" height="9" opacity=".7"/><rect x="46" y="28" width="4.4" height="9" opacity=".85"/><rect x="46" y="17" width="4.4" height="9"/></g>
+      <path class="art-moon-line" d="M41.6 32.5H54.8"/>
+    </svg>
+  </template>
+
+  <!-- 04: 저녁 거실. 안락의자의 사람, 손에 든 화면, 노란 스탠드, 그리고 눈으로 모이는 빛줄기 셋(천장 · 스탠드 · 화면).
+       가구와 사람의 자리는 본편의 그림(light_sim, 1000×460)을 0.261배로 옮긴 것이다. 창은 오른쪽 날개, 책장은 왼쪽 날개 -->
+  <template data-art="light_sim">
+    <svg viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice" style="--a: var(--glow-lamp); --b: var(--glow-screen)">
+      <defs>
+        <radialGradient id="art-lt-lamp"><stop offset="0" class="art-stop-a" stop-opacity=".42"/><stop offset="1" class="art-stop-a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="art-lt-screen"><stop offset="0" class="art-stop-b" stop-opacity=".5"/><stop offset="1" class="art-stop-b" stop-opacity="0"/></radialGradient>
+        <linearGradient id="art-lt-ray" gradientUnits="userSpaceOnUse" x1="156" y1="0" x2="92" y2="0"><stop offset="0" class="art-stop-a" stop-opacity=".8"/><stop offset="1" class="art-stop-a" stop-opacity=".3"/></linearGradient>
+        <linearGradient id="art-lt-led" gradientUnits="userSpaceOnUse" x1="0" y1="11" x2="0" y2="56"><stop offset="0" class="art-stop-moon" stop-opacity=".5"/><stop offset="1" class="art-stop-moon" stop-opacity=".16"/></linearGradient>
+        <linearGradient id="art-lt-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="art-stop-ink0"/><stop offset="1" class="art-stop-line2"/></linearGradient>
+      </defs>
+      <rect class="art-ink1" y="92.5" width="240" height="27.5"/>
+      <path class="art-hair" d="M0 92.5H240"/>
+      <ellipse class="art-ink3" cx="114" cy="107.4" rx="66" ry="4.6"/>
+      <!-- 왼쪽 날개: 책장과 화분 -->
+      <rect class="art-ink3" x="14" y="78.4" width="33.5" height="27"/><rect class="art-ink4" x="12.4" y="76.6" width="36.6" height="2.2"/>
+      <path class="art-fill-line2" d="M18 81.6h2.4v9.4H18zM20.8 83h1.8v8h-1.8zM23 81h2.6v10H23zM26 82.6h2v8.4h-2zM30.6 81.6l2 .5l-2.2 9l-2 -.5zM17 91h27.4v1H17zM18.6 100.8h11.4v1.6H18.6zM19.6 99.2h10v1.6h-10z"/>
+      <path class="art-fill-line2" d="M23 71q-4.2 -4.7 -5.7 -10.4q4.2 2.6 5.7 10.4ZM23 71q-.5 -6.8 2.1 -12q2.1 5.7 -2.1 12ZM23 71q3.7 -5.2 7.8 -6.8q-2.1 5.2 -7.8 6.8ZM19.4 70.8h7.4l-.8 5.8h-5.8Z"/>
+      <!-- 오른쪽 날개: 창과 달 -->
+      <rect fill="url(#art-lt-sky)" x="186" y="22" width="46" height="53"/>
+      <path class="art-ink0" d="M186 75V61h3.6v-3.2h4.2v4.8h5.2v-6.8h4.8v3.6h5.6v-5.2h3.6v7.8h4.8v-10h5.6v6.4h3.6v-2.6h1V75Z"/>
+      <path class="art-moon" d="M223.6 28.6a3.8 3.8 0 1 0 1.6 6.5a3 3 0 0 1 -1.6 -6.5Z"/>
+      <path class="art-rule" d="M186 22H232V75H186ZM209 22V75M186 48.5H232"/>
+      <rect class="art-fill-line2" x="183.6" y="75" width="50.8" height="2.4"/>
+      <!-- 가운데 무리: 정사각 틀의 가장자리에 붙지 않게 0.94배로 줄였다. 축은 바닥에 닿는 점(120, 105.4)이라 가구는 바닥에 그대로 선다 -->
+      <g transform="translate(7.2 6.3) scale(.94)">
+      <!-- 벽의 그림 -->
+      <rect class="art-ink3" x="65" y="23.6" width="19.6" height="21.4"/><rect class="art-rule" x="65" y="23.6" width="19.6" height="21.4"/>
+      <path class="art-fill-line2" d="M67.6 42.4v-5.2q3.6 -3.6 7.2 -1t7.2 -1.6v7.8ZM78.2 29.6a2 2 0 1 0 .01 0Z"/>
+      <!-- 천장 등 -->
+      <rect class="art-moon" opacity=".8" x="100.2" y="7.6" width="34.4" height="3.2" rx="1.6"/>
+      <!-- 안락의자 -->
+      <path class="art-fill-line2" d="M66.8 100.2h2.3v5h-2.3zM116.4 100.2h2.3v5h-2.3z"/>
+      <path class="art-ink3" d="M63.1 65.8q0 -4.2 4.2 -4.2h2.6v39.7h-6.8Z"/>
+      <rect class="art-ink4" x="66.8" y="60" width="12" height="29.3" rx="4.4" transform="rotate(-7 72.8 74.7)"/>
+      <rect class="art-ink3" x="111.2" y="77.8" width="11" height="14.6" rx="3.9"/>
+      <rect class="art-ink3" x="63.7" y="89.8" width="57.9" height="11" rx="2.6"/>
+      <rect class="art-ink4" x="68.4" y="83.5" width="52.7" height="8.1" rx="3.4"/>
+      <!-- 스탠드와 곁탁자 -->
+      <circle fill="url(#art-lt-lamp)" cx="164" cy="45" r="40"/>
+      <path class="art-a" opacity=".1" d="M153.4 48.5H174.3L190 105.4H138Z"/>
+      <rect class="art-fill-line2" x="137.8" y="86.7" width="20.8" height="1.9"/>
+      <path class="art-rule" d="M140.2 88.6V105.4M156.2 88.6V105.4M140.2 98.6H156.2M163.9 48.5V105"/>
+      <path class="art-ink4" d="M142 84.3a5.75 5.75 0 0 1 11.5 0Z"/><rect class="art-fill-line2" x="145.9" y="84.3" width="3.7" height="2.4"/>
+      <ellipse class="art-fill-line2" cx="163.9" cy="105.4" rx="6.3" ry="1.4"/>
+      <path class="art-a" d="M158.4 36H169.4L174.3 48.5H153.4Z"/>
+      <!-- 사람 -->
+      <path class="art-fill-line3" d="M79.8 84C83.5 81.7 104.4 79.6 112.7 79.6C117.2 79.6 119 82.5 118.5 86.1L117.7 89.5L83 91.6C79.1 91.6 78 86.7 79.8 84Z"/>
+      <path class="art-fill-line3" d="M111.7 81.4C114.8 79.1 118.7 80.4 119.2 84L121.9 102.1L115.3 103.4L112.5 87.7Z"/>
+      <path class="art-fill-text3" d="M114.8 101.8L122.1 101.3C125.8 101.8 128.6 103.9 128.6 105.4H114.8Z"/>
+      <path class="art-fill-text3" d="M82.4 63.7C79.1 65.3 77 76.2 78.5 88.2L93.1 88.7C94.2 79.3 93.7 69.4 90.8 64.7C88.7 62.6 85.1 62.6 82.4 63.7Z"/>
+      <path class="art-fill-text2" d="M84 59.8L88.7 60.3L89.2 65L83.8 64.7Z"/>
+      <ellipse class="art-fill-text2" cx="87.1" cy="55.3" rx="4.8" ry="5.5" transform="rotate(9 87.1 55.3)"/>
+      <path class="art-fill-text2" d="M91.5 54.4l1.9 1.7l-1.7 .8Z"/>
+      <path class="art-ink0" d="M91.8 53.2C92.1 49.1 88.2 47.8 85.1 48.5C81.7 49.6 80.6 53.2 81.4 57.7C81.7 59.2 82.7 60.3 83.5 60C83.5 57.7 84.3 55.9 85.8 54.5C87.9 53 90.5 54.3 91.8 53.2Z"/>
+      <!-- 눈으로 가는 빛줄기: 천장(달빛에 가까운 흰빛) · 스탠드 · 화면 -->
+      <path fill="url(#art-lt-led)" d="M112 10.8H123L91.6 55.8Z"/>
+      <path fill="url(#art-lt-ray)" d="M155 41.2L156.8 48.4L91.6 55.8Z"/>
+      <circle fill="url(#art-lt-screen)" cx="100.6" cy="62.4" r="22"/>
+      <path class="art-b" opacity=".62" d="M104.2 65.4L108.6 76.6L91.6 55.8Z"/>
+      <path class="art-limb art-limb--text3" stroke-width="3.5" d="M86.1 67.9L93.9 79.6L105.4 76"/>
+      <g transform="rotate(-22 110.6 69.4)"><rect class="art-ink0" x="106.2" y="62.4" width="8.9" height="14.1" rx="1.3"/><rect class="art-b" x="107.1" y="63.3" width="7.1" height="12.3" rx=".7"/></g>
+      <circle class="art-fill-text2" cx="106.5" cy="75.7" r="2.1"/>
+      </g>
+    </svg>
+  </template>
+
+  <!-- 05: 같은 몇 초의 뇌파 두 줄. 윗줄은 자연스러운 잠(느린 파도 위에 방추), 아랫줄은 알코올 진정(파도는 더 큰데 방추 자리는 빈 틀).
+       윗줄 = 10.5·sin(2πx/34) + 띠 안에서만 5.2·sin²·sin(2πx/2.8), 아랫줄 = 13.5·sin(2πx/34) + 세타 잔물결 -->
+  <template data-art="alcohol_sim">
+    <svg viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice" style="--a: var(--d-pressure); --b: var(--d-alcohol)">
+      <path class="art-hair" d="M0 38H240M0 84H240"/>
+      <rect class="art-a" x="103" y="14" width="34" height="47" opacity=".17"/>
+      <path class="art-a-line" d="M103 14H137"/>
+      <path class="art-a-line" d="M-7.5 38q8.5 21 17 0t17 0t17 0t17 0t17 0t17 0l.9 1.6 .8 1.6 .8 1.6 .9 1.4 .8 1.2 .9 1.1 .8 .9 .9 .6 .8 .4 .9 .1 .4 0 .4 -.1 .4 -.2 .4 -.2 .4 -.2 .4 -.1 .4 -.2 .4 -.6 .4 -.9 .4 -.9 .4 -.5 .4 0 .4 .3 .4 -.3 .4 -1.3 .4 -2 .4 -1.8 .4 -.6 .4 .8 .4 1.1 .4 -.1 .4 -2.1 .4 -3.2 .4 -2.6 .4 -.3 .4 1.9 .4 2.1 .4 .2 .4 -2.7 .4 -4.1 .4 -3 .4 .1 .4 3 .4 3.2 .4 .6 .4 -3 .4 -4.6 .4 -3.1 .4 .8 .4 3.8 .4 3.9 .4 1 .4 -2.8 .4 -4.5 .4 -2.6 .4 1.2 .4 4.2 .4 4.2 .4 1.2 .4 -2.3 .4 -3.7 .4 -2 .4 1.5 .4 4.1 .4 3.8 .4 1.3 .4 -1.6 .4 -2.5 .4 -1.1 .4 1.5 .4 3.4 .4 3 .4 1.2 .4 -.8 .4 -1.4 .4 -.3 .4 1.3 .4 2.3 .4 2 .4 .9 .4 -.2 .4 -.4 .4 .2 .4 .9 .4 1.2 .4 .9 .4 .4 .4 .2 .4 .1 .4 .2 .4 .4 .4 .2 .4 .2 .4 .1 .4 0 .9 -.1 .8 -.4 .8 -.6 .9 -.9 .8 -1.1 .9 -1.2 .8 -1.4 .9 -1.6 .8 -1.6 .9 -1.6q8.5 -21 17 0t17 0t17 0t17 0t17 0t17 0"/>
+      <path class="art-b-line" d="M-2 97.8l1 .6 1 -2.5 1 -1.7 1 1.9 1 2.4 1 -.8 1 -3.1 1 -3 1 -3 1 -3 1 -.8 1 .5 1 -2.2 1 -5.5 1 -4.5 1 -.8 1 .6 1 -.2 1 -.4 1 -.5 1 -2 1 -1.4 1 2.5 1 5.1 1 2.8 1 -.2 1 .3 1 2.3 1 2.8 1 3.5 1 4.4 1 3 1 -.9 1 -1.5 1 1.8 1 3.7 1 1.6 1 -1 1 -1.6 1 -2.3 1 -3.1 1 -1.2 1 1.1 1 -.5 1 -4.8 1 -5.5 1 -2.6 1 -.7 1 -1 1 -.9 1 -.9 1 -2.9 1 -3.6 1 -.3 1 3.5 1 2.9 1 -.1 1 -.5 1 1 1 1.8 1 2.7 1 4.7 1 4.5 1 .9 1 -1.3 1 1.4 1 4.2 1 3.4 1 1.3 1 .3 1 -.9 1 -2.4 1 -1.3 1 1.7 1 1.4 1 -2.7 1 -5.2 1 -3.5 1 -1.6 1 -1.6 1 -1.2 1 -.8 1 -2.9 1 -5.2 1 -3 1 1.3 1 2.2 1 -.2 1 -1.4 1 -.4 1 .2 1 1 1 3.7 1 5 1 2.2 1 -.9 1 .4 1 3.8 1 4.4 1 2.8 1 2.2 1 1 1 -1.2 1 -1.2 1 2 1 3.3 1 -.1 1 -3.6 1 -3.3 1 -1.9 1 -1.7 1 -1.2 1 -.3 1 -2 1 -5.4 1 -5.1 1 -1.1 1 1.2 1 -.4 1 -2 1 -1.6 1 -1.5 1 -1.2 1 1.6 1 4.5 1 2.9 1 -.8 1 -.7 1 2.5 1 4 1 3.6 1 3.4 1 2.7 1 .2 1 -1.1 1 1.9 1 4.5 1 2.6 1 -1.2 1 -2.2 1 -1.4 1 -1.5 1 -.9 1 .6 1 -.4 1 -4.3 1 -5.9 1 -2.9 1 .1 1 -.6 1 -2.1 1 -2.2 1 -2.7 1 -3.3 1 -1 1 2.8 1 2.9 1 -.6 1 -1.9 1 .6 1 2.7 1 3 1 3.7 1 3.8 1 1.4 1 -.9 1 1.1 1 4.9 1 4.5 1 1.3 1 -.5 1 -.4 1 -.8 1 -.5 1 1.4 1 1.7 1 -2.1 1 -5.3 1 -3.8 1 -.8 1 -.5 1 -1.8 1 -2.1 1 -3 1 -4.6 1 -3.5 1 .7 1 2.3 1 -.5 1 -2.8 1 -1.4 1 .7 1 1.5 1 2.8 1 4 1 2.2 1 -.8 1 -.1 1 4 1 5.4 1 3.2 1 1.2 1 .9 1 .1 1 -.2 1 2 1 3.6 1 .7 1 -3.5 1 -3.7 1 -1.1 1 -.3 1 -1.1 1 -1.3 1 -2.2 1 -4.7 1 -5.2 1 -1.5 1 1.4 1 -.4 1 -3.1 1 -3 1 -1.3 1 -.6 1 1 1 3.2 1 2.6 1 -.8 1 -1.5 1 2.1 1 5 1 4 1 2.3 1 2.1 1 1 1 -.1 1 1.9 1 4.8 1 3.4 1 -1 1 -2.7 1 -.8 1 .2 1 -.2"/>
+      <rect class="art-slot" x="103" y="63.5" width="34" height="43"/>
+    </svg>
+  </template>
+
+  <!-- 06: 옆에서 본 침실. 이불 밖으로 내놓은 손과 발이 가장 밝고(열을 버리는 곳), 그 위로 아지랑이가 오른다.
+       사람은 본편처럼 열화상 색으로 칠한다. 협탁의 온도계는 왼쪽 날개, 선풍기와 에어컨은 오른쪽 날개 -->
+  <template data-art="temperature_sim">
+    <svg viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice" style="--a: var(--tp-thermal-4, var(--d-heat)); --b: var(--d-clear)">
+      <defs>
+        <radialGradient id="art-tp-warm"><stop offset="0" class="art-stop-a" stop-opacity=".6"/><stop offset="1" class="art-stop-a" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect class="art-ink1" y="104" width="240" height="16"/>
+      <path class="art-hair" d="M0 104H240"/>
+      <!-- 창과 달 -->
+      <rect class="art-ink0" x="94" y="12" width="34" height="32"/>
+      <circle class="art-moon" cx="119.6" cy="20.4" r="6.4" opacity=".16"/><circle class="art-moon" cx="119.6" cy="20.4" r="2.9"/>
+      <path class="art-rule" d="M94 12H128V44H94ZM111 12V44M94 28H128"/>
+      <rect class="art-fill-line2" x="91.6" y="44" width="38.8" height="2"/>
+      <!-- 왼쪽 날개: 협탁과 온도계 -->
+      <rect class="art-ink3" x="16" y="80.6" width="32" height="23.4"/><rect class="art-ink4" x="14" y="78.4" width="36" height="2.6"/>
+      <path class="art-hair" d="M16 92H48"/><path class="art-fill-line2" d="M31 85.4h2v1.6h-2zM31 97h2v1.6h-2z"/>
+      <rect class="art-ink0" x="19" y="58" width="26" height="18.6" rx="1.6"/><rect class="art-rule" x="19" y="58" width="26" height="18.6" rx="1.6"/>
+      <path class="art-moon" opacity=".85" d="M22.6 63h9v2.6h-9zM22.6 69.4h4.4v1.4h-4.4zM33.4 69.4h8v1.4h-8z"/>
+      <!-- 오른쪽 날개: 에어컨과 선풍기 -->
+      <rect class="art-ink3" x="188" y="12" width="44" height="13" rx="2"/><rect class="art-rule" x="188" y="12" width="44" height="13" rx="2"/><path class="art-hair" d="M192 21.6H228"/>
+      <ellipse class="art-fill-line2" cx="212" cy="104" rx="8" ry="1.6"/><path class="art-rule" d="M212 62V104"/>
+      <g class="art-fill-line2"><ellipse cx="212" cy="44.4" rx="2.6" ry="5.4"/><ellipse cx="212" cy="44.4" rx="2.6" ry="5.4" transform="rotate(120 212 50)"/><ellipse cx="212" cy="44.4" rx="2.6" ry="5.4" transform="rotate(240 212 50)"/></g>
+      <circle class="art-rule" cx="212" cy="50" r="12"/>
+      <!-- 침대와 사람: 정사각 틀의 가장자리에 붙지 않게 0.95배로 줄였다. 축은 바닥의 가운데(120, 104) -->
+      <g transform="translate(6 5.2) scale(.95)">
+      <!-- 침대 -->
+      <rect class="art-fill-line2" x="62" y="64" width="4.2" height="40" rx="1.6"/>
+      <path class="art-ink3" d="M66 95h110v5H66zM69 100h3v4h-3zM170 100h3v4h-3z"/>
+      <rect class="art-ink4" x="66" y="86" width="110" height="10" rx="2"/>
+      <path class="art-fill-line2" d="M68.6 87C66.6 82 70.6 79.4 78 79.4C85.6 79.4 91.4 81 91.4 87Z"/>
+      <!-- 사람: 이불 속의 몸, 그 위에 이불, 이불 밖의 팔과 손 · 발 -->
+      <path class="art-a" opacity=".78" d="M84.5 77.5C87 73.5 90 71.5 95 71C103 70.2 112 71.2 120 72.5C129 74 139 75.2 148 76.6C154 77.6 159 78.6 163 79.6V84.6C150 85.6 110 85.8 92 85.6C88 85.4 85.5 83.5 84.5 81Z"/>
+      <ellipse class="art-a" opacity=".9" cx="79.4" cy="75" rx="5.6" ry="5.2"/><path class="art-a" opacity=".9" d="M82.2 70.6l2.4 -1.3l-.5 2.8Z"/>
+      <path class="art-ink0" d="M74 77C72.6 72 76 68.8 80.6 69.4C78 71 76.6 73.8 76.8 77.6Z"/>
+      <path class="art-duvet" d="M90.4 73.4C95.6 69 104 68 112 69.2C124 71 140 73.4 152 75.6C157 76.6 160.4 78.2 161 81.4C161.8 86 161.4 91 162.4 96.6C158 98.6 153.4 95.8 148.6 97.2C143 98.8 137 95.6 131 97.2C125 98.8 119 95.6 113 97.2C107 98.8 101.4 95.6 96 97.2C93.6 97.8 91.4 97.4 89.6 96.4C90.6 88.6 89 80.4 90.4 73.4Z"/>
+      <path class="art-duvet-top" d="M90.4 73.4C95.6 69 104 68 112 69.2C124 71 140 73.4 152 75.6C157 76.6 160.4 78.2 161 81.4"/>
+      <circle fill="url(#art-tp-warm)" cx="124.2" cy="72" r="9"/><circle fill="url(#art-tp-warm)" cx="168.4" cy="75" r="10.5"/>
+      <path class="art-limb art-limb--a" stroke-width="4.3" d="M94.6 75.2C100 77.2 105.4 78.8 110.4 78.4C115 78 118.6 75.6 122 73.4"/>
+      <ellipse class="art-a" cx="124.6" cy="72" rx="3.5" ry="2.4" transform="rotate(-22 124.6 72)"/>
+      <path class="art-a" d="M159 79C162 79.4 164.4 79 165.4 76.6C166.4 73.6 166.6 69.4 168.8 68.6C171 68 172.2 70.4 172 74.4C171.8 79.6 171.2 85 167 85.2H159Z"/>
+      <!-- 아지랑이 -->
+      <path class="art-b-line" d="M121.2 64q-2.2 -3 0 -6t0 -6M125 62.6q-2.2 -3 0 -6t0 -6M128.8 64q-2.2 -3 0 -6t0 -6M164.6 63.4q-2.2 -3 0 -6t0 -6M168.6 62q-2.2 -3 0 -6t0 -6M172.6 63.4q-2.2 -3 0 -6t0 -6"/>
+      <path class="art-line" opacity=".8" d="M71.4 61.6h3.4l-3.4 4.2h3.4M77.6 53h4.6l-4.6 5.6h4.6"/>
+      </g>
+    </svg>
+  </template>
+
+  <!-- 07: 벽에 붙이는 한 장. 제목 한 줄과 구분선, 번호가 달린 줄 열둘(첫 줄만 굵고 밝다), 네 귀의 재단선.
+       이 장면에는 데이터 색이 없다. 달빛만 쓴다 -->
+  <template data-art="habits_sim">
+    <svg viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+      <rect class="art-ink0" opacity=".7" x="88.5" y="12.5" width="68" height="100"/>
+      <rect class="art-paper" x="86" y="10" width="68" height="100"/>
+      <path class="art-rule" d="M79 10h4M86 3v4M157 10h4M154 3v4M79 110h4M86 113v4M157 110h4M154 113v4"/>
+      <rect class="art-moon" opacity=".5" x="113" y="7" width="14" height="5.6" transform="rotate(-4 120 9.8)"/>
+      <path class="art-moon" d="M93 17.6h30v3.2H93z"/><path class="art-fill-text3" d="M93 24.6h20v1.4H93z"/>
+      <path class="art-rule" d="M93 31H147"/>
+      <path class="art-row art-row--first" d="M93 37.5h4M101 37.5h40"/>
+      <path class="art-row" d="M93 43.5h4M101 43.5h28M93 49.5h4M101 49.5h36M93 55.5h4M101 55.5h24M93 61.5h4M101 61.5h38M93 67.5h4M101 67.5h30M93 73.5h4M101 73.5h20M93 79.5h4M101 79.5h34M93 85.5h4M101 85.5h26M93 91.5h4M101 91.5h40M93 97.5h4M101 97.5h22M93 103.5h4M101 103.5h32"/>
+    </svg>
+  </template>
+
+  <!-- 08(준비 중): 아직 없는 장면이라 점선으로만 그린다. UI에서 점선은 "지금 쓸 수 없음"이다 -->
+  <template data-art="soon">
+    <svg viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+      <path class="art-dash" d="M101 52H137V72C137 84 129 90 119 90C109 90 101 84 101 72ZM137 58H142C149 58 149 74 142 74H137M93 97H145"/>
+      <path class="art-dash" d="M112 42C109 37 115 33 112 28M126 42C123 37 129 33 126 28"/>
+    </svg>
+  </template>
+
+  <script src="../nav.js?v=2"></script>
+  <script src="../shared.js?v=2"></script>
+  <script src="../home.js?v=2"></script>
+</body>
 </html>

@@ -1,293 +1,388 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Why We Sleep Visual Notes</title>
-    <link rel="stylesheet" href="../styles.css" />
-  </head>
-  <body>
-    <main class="app-shell sp-page">
-      <section class="topbar" aria-labelledby="page-title">
-        <div>
-          <p class="eyebrow">Visual Note 01</p>
-          <h1 id="page-title">아데노신과 수면압력</h1>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>아데노신과 수면압력 — Visual Notes</title>
+  <meta name="description" content="차오르는 아데노신이 몸시계가 만든 잠드는 선을 뚫는 순간이 취침 시각입니다. 하루가 어떻게 무너지는지 봅니다.">
+  <meta name="theme-color" content="">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../styles.css?v=2">
+</head>
+<body class="page">
+  <a class="skip-link" href="#stage">본문으로 건너뛰기</a>
+  <header data-site-header></header>
+
+  <main class="scene-page sp" id="sp-root">
+
+    <section class="stage" id="stage" aria-label="아데노신과 몸시계가 취침 시각을 정하는 2-프로세스 시뮬레이터">
+      <header class="masthead">
+        <div class="masthead__name">
+          <p class="masthead__meta"><span class="num" data-viz-number>01</span><span class="masthead__chapter" data-viz-chapter>2장 · 카페인, 시차증, 멜라토닌</span></p>
+          <h1 class="masthead__title">아데노신과 수면압력</h1>
         </div>
-        <div class="chapter-pill">Chapter: Sleep Pressure</div>
-      </section>
+        <div class="masthead__say">
+          <p class="masthead__lede">깨어 있는 동안 <b>아데노신</b>이 차오르고, 몸시계의 <b>각성 신호</b>가 그 반대편에서 잠들지 못하게 붙잡습니다. 두 힘의 거리가 아래의 <b>졸림 지수</b>입니다.</p>
+          <p class="masthead__claim">차오르는 <b>아데노신</b>이 몸시계의 <b>잠드는 선</b>을 뚫는 순간이 취침 시각입니다.</p>
+        </div>
+      </header>
 
-      <section class="visual-stage sp-stage" aria-label="아데노신과 수면압력 시뮬레이터">
-        <!-- 왼쪽은 그래프, 오른쪽은 조절판. 전체를 한 판에 그리던 때는 가로를 다 써야 해서
-             조절판이 아래로 밀려났고, 그래서 값과 그래프를 함께 볼 수가 없었다. -->
-        <div class="sp-workspace">
-          <!-- 그래프 읽는 법. 그래프와 조절판 위에 전폭으로 올려 두고, 펼치면 아래를 덮는다.
-               문서 흐름에 두면 펼치는 순간 안내문 높이만큼 아래가 통째로 밀려서
-               "그래프가 한 화면에 들어온다"가 깨진다. 접힌 줄에도 선 색 대응표를 남겨
-               열지 않아도 최소한은 읽히게 했다. -->
-          <details class="sp-guide">
-            <summary>
-              <span class="sp-guide-title">이 그래프 읽는 법</span>
-              <span class="sp-guide-hint">
-                <i class="sp-key sp-key-adenosine"></i>아데노신
-                <i class="sp-key sp-key-circadian"></i>하루주기
-                <i class="sp-key sp-key-sleep"></i>잠드는 선
-                <i class="sp-key sp-key-wake"></i>깨는 선
-                <i class="sp-key sp-key-doze"></i>졸림 지수
-              </span>
-            </summary>
-
-            <div class="sp-guide-body">
-              <div class="sp-guide-cols">
-              <section>
-                <h3>1. 화면은 네 층입니다</h3>
-                <ul>
-                  <li><b>위 패널</b> — 잠을 밀어 올리는 힘과 붙잡는 힘. 세로축은 0~100%이고, 두 힘을 같은 눈금 위에 올려 놓았기 때문에 <b>높이를 직접 비교</b>할 수 있습니다.</li>
-                  <li><b>가운데 패널</b> — 졸림 지수. 두 문턱 사이를 100등분한 값이라 <b>0이면 막 깨는 지점, 100이면 막 잠드는 지점</b>입니다. 100을 넘으면 이미 자고 있고, 0 아래로 내려가면 그만큼 말똥합니다.</li>
-                  <li><b>맨 아래 색띠</b> — 같은 졸림 값을 진하기로만 나타낸 것. 곡선 높이를 눈으로 좇지 않아도 "몇 시에 얼마나 졸린지"가 한 줄로 읽힙니다.</li>
-                  <li><b>미니맵</b> — 위 화면은 전체 기간 중 일부만 잘라 보여 줍니다. 지금 며칠째 어디를 보고 있는지가 여기 파란 창으로 표시됩니다.</li>
-                </ul>
-              </section>
-
-              <section>
-                <h3>2. 선과 색이 뜻하는 것</h3>
-                <dl class="sp-guide-keys">
-                  <dt><i class="sp-key sp-key-adenosine"></i>초록 굵은 선 · 연초록 면적</dt>
-                  <dd><b>아데노신(과정 S)</b>. 깨어 있는 동안 차오르고 자는 동안 빠집니다. 바닥까지 채워 둔 이유는 "쌓인 양"이 선보다 부피로 읽히기 때문입니다.</dd>
-
-                  <dt><i class="sp-key sp-key-circadian"></i>보라 실선</dt>
-                  <dd><b>하루주기 각성 신호(과정 C)</b>. 잠을 잤든 안 잤든 시계에 따라 혼자 도는 파형입니다. 저녁까지 완만히 오르다 새벽에 급락하는 비대칭 곡선이라, 이것 때문에 저녁 9시쯤 오히려 정신이 듭니다.</dd>
-
-                  <dt><i class="sp-key sp-key-sleep"></i>보라 긴 점선</dt>
-                  <dd><b>잠드는 선</b>. 하루주기에서 '잠드는 선 높이'만큼 위로 옮긴 <b>계산된 선</b>이라 점선입니다. 초록이 이 선을 뚫는 순간이 취침입니다. 기본값이 +0%p라 실선과 정확히 포개져 보이는데, 슬라이더를 올리면 떨어져 나옵니다.</dd>
-
-                  <dt><i class="sp-key sp-key-wake"></i>보라 짧은 점선</dt>
-                  <dd><b>깨는 선</b>. 하루주기에서 '깨는 선 깊이'만큼 아래로 옮긴 선. 초록이 여기까지 내려오면 기상입니다.</dd>
-
-                  <dt><i class="sp-key sp-key-band"></i>옅은 보라 띠</dt>
-                  <dd>두 점선 사이. <b>이 안에 있으면 자지도 깨지도 않습니다.</b> 띠 자체가 하루주기를 따라 오르내리므로, 이 덩어리가 출렁이는 모양이 곧 몸시계입니다.</dd>
-
-                  <dt><i class="sp-key sp-key-overflow"></i>진한 초록 덩어리</dt>
-                  <dd>아데노신이 잠드는 선 위로 넘친 부분. <b>이 면적이 '넘친 수면압력'</b>이고, 넓을수록 곯아떨어진 상태입니다.</dd>
-
-                  <dt><i class="sp-key sp-key-sleepband"></i>베이지 세로 음영</dt>
-                  <dd>잠들어 있는 구간. 위쪽에 잔 시간과 취침·기상 시각이 적힙니다.</dd>
-
-                  <dt><i class="sp-key sp-key-now"></i>굵은 세로선 + 시각 알약</dt>
-                  <dd>'지금'. 화면은 이 선을 가운데 두고 따라 움직입니다. 아래 <b>지금 이 순간</b> 칸의 숫자가 전부 이 시점 값입니다.</dd>
-                </dl>
-              </section>
-
-              <section>
-                <h3>3. 조작</h3>
-                <ul>
-                  <li><b>시간 옮기기</b> — 오른쪽 '지금 시각' 슬라이더를 끌거나, <b>재생</b>으로 자동으로 흘려보내거나, 미니맵을 직접 끕니다.</li>
-                  <li><b>확대·축소</b> — 12 / 24 / 48시간 버튼. 12시간이면 곡선의 굴곡이, 48시간이면 이틀치 리듬이 보입니다.</li>
-                  <li><b>기간</b> — 시뮬레이션 길이를 2~10일로. 길게 잡으면 아데노신 잔량이 며칠에 걸쳐 어떻게 누적되는지 보입니다.</li>
-                  <li><b>값 읽기</b> — 그래프 위에 마우스를 올리면 그 시각의 네 값이 상자로 뜹니다.</li>
-                  <li><b>강제수면</b> — '강제수면 만들기'를 켠 뒤 그래프를 가로로 드래그하면 그 구간을 억지로 재웁니다(낮잠·알람). 만들어진 구간을 클릭하면 지워집니다.</li>
-                  <li><b>자동수면 끄기</b> — 문턱을 넘어도 재우지 않습니다. 밤샘을 보고 싶을 때 씁니다.</li>
-                  <li><b>회색 곡선</b> — 슬라이더를 만지면 <b>바꾸기 직전 곡선</b>이 회색으로 잠깐 겹쳐 남습니다. 그 슬라이더가 무엇을 움직였는지 비교하라고 둔 것입니다.</li>
-                  <li><b>기본값으로</b> — 23:00 취침 / 07:00 기상으로 되돌립니다. 헤매면 여기부터 다시 시작하세요.</li>
-                </ul>
-              </section>
-
-              <section>
-                <h3>4. 이걸 해보세요</h3>
-                <ol class="sp-guide-try">
-                  <li>
-                    <b>밤샘하면 왜 새벽에 정신이 드나</b>
-                    <span>자동수면을 끄고 48시간 창으로 봅니다. 아데노신은 계속 오르는데 졸림 지수는 아침에 <b>오히려 내려갑니다.</b> 하루주기가 다시 올라오기 때문이고, 이게 밤샘 중 "해 뜨니까 멀쩡해지는" 그 구간입니다.</span>
-                  </li>
-                  <li>
-                    <b>낮잠이 밤잠을 밀어낸다</b>
-                    <span>강제수면으로 오후 2~4시를 재워 봅니다. 초록이 뚝 떨어지고, 그날 밤 잠드는 선에 닿는 시각이 뒤로 밀립니다. 쌓아 둔 압력을 미리 써 버린 결과입니다.</span>
-                  </li>
-                  <li>
-                    <b>올빼미와 아침형은 위상이 다르다</b>
-                    <span>'각성 최저 시각'을 05:00에서 09:00으로 옮깁니다. 곡선 모양은 그대로인데 <b>하루가 통째로 뒤로 이동</b>합니다. 잠이 부족한 게 아니라 시계가 밀린 상태입니다.</span>
-                  </li>
-                  <li>
-                    <b>고유 주기가 24시간이 아니라서</b>
-                    <span>'몸시계 주기'를 25.5시간으로 올리고 기간을 10일로 늘립니다. 취침 시각이 매일 조금씩 밀려 결국 낮밤이 뒤집힙니다. 실제 인간의 고유 주기는 평균 24.18시간이고, 아침 햇빛이 매일 이 차이를 되돌려 놓습니다.</span>
-                  </li>
-                </ol>
-              </section>
-              </div>
-            </div>
-          </details>
-
-          <div class="sp-chart-col">
-            <div class="sp-pane-head">
-              <div class="sp-pane-lead">
-                <h2>지금 이 순간</h2>
-                <p>
-                  깨어 있는 동안 <b>아데노신</b>이 차오르고, 몸시계의 <b>각성 신호</b>가 그 반대편에서
-                  잠들지 못하게 붙잡습니다. 두 힘의 거리가 아래의 <b>졸림 지수</b>입니다.
-                </p>
-              </div>
-              <div class="legend" aria-label="그래프 범례">
-                <span><i class="swatch swatch-adenosine"></i>아데노신</span>
-                <span><i class="swatch swatch-circadian"></i>각성 신호 · 두 문턱</span>
-                <span><i class="swatch swatch-pressure"></i>졸림 지수</span>
-              </div>
-            </div>
-
-            <div class="chart-frame sp-frame">
-              <svg id="sleepChart" role="img" aria-labelledby="chart-title chart-desc"></svg>
-            </div>
-
-            <div class="sp-minimap">
-              <span class="sp-minimap-label" id="minimapLabel">3일 전체 — 끌면 시간이 움직입니다</span>
-              <div class="chart-frame sp-mini-frame">
-                <svg id="sleepMinimap" role="img" aria-label="전체 기간 중 지금 보고 있는 구간"></svg>
-              </div>
-            </div>
-
-            <div class="sp-now" aria-label="지금 상태" aria-live="polite">
-              <div><span>지금</span><b id="nowClock">—</b></div>
-              <div><span>상태</span><b id="nowState">—</b></div>
-              <div><span>아데노신</span><b id="nowAdenosine">—</b></div>
-              <div><span>각성 신호</span><b id="nowCircadian">—</b></div>
-              <div><span>졸림 지수</span><b id="nowDoze">—</b></div>
-              <div><span id="nowNextLabel">다음 변화</span><b id="nowNext">—</b></div>
-            </div>
-
-            <div class="sp-recap" aria-label="전체 요약">
-              <div><span>잠든 횟수</span><b id="sumNights">—</b></div>
-              <div><span>평균 길이</span><b id="sumLength">—</b></div>
-              <div><span>평균 취침</span><b id="sumBedtime">—</b></div>
-              <div><span>평균 기상</span><b id="sumWaketime">—</b></div>
-              <div><span>최고 졸림</span><b id="sumPeakDoze">—</b></div>
-              <div><span>깰 때 잔여</span><b id="sumLeftover">—</b></div>
-            </div>
-          </div>
-
-          <div class="sp-rail">
-            <div class="sp-time-box">
-              <div class="sp-time-row">
-                <span>지금 시각 <b id="nowHourValue"></b></span>
-                <button id="playToggle" type="button" class="sp-play" aria-pressed="false">재생</button>
-              </div>
-              <input id="nowHour" type="range" min="0" max="72" step="0.05" value="16" aria-label="지금 시각" />
-
-              <div class="sp-time-row">
-                <span>한 화면에 보이는 시간</span>
-                <div class="sp-seg" role="group" aria-label="한 화면에 보이는 시간">
-                  <button type="button" data-hours="12">12시간</button>
-                  <button type="button" data-hours="24">24시간</button>
-                  <button type="button" data-hours="48">48시간</button>
-                </div>
-              </div>
-
-              <div class="sp-time-row">
-                <span>시뮬레이션 길이 <b id="dayCountValue"></b></span>
-              </div>
-              <input id="dayCount" type="range" min="2" max="10" step="1" value="3" aria-label="시뮬레이션 길이(일)" />
-            </div>
-
-            <div class="control-panel sp-sliders" aria-label="시뮬레이션 조절">
-              <!-- data-affects: 이 슬라이더가 움직이는 곡선. app.js가 읽어서 해당 곡선을 굵게 강조한다 -->
-              <label data-affects="adenosine">
-                <span>차오르는 시상수 <b id="riseTauValue"></b></span>
-                <input id="riseTau" type="range" min="10" max="24" step="0.2" value="18.2" />
-                <small>남은 거리의 63%를 메우는 시간. 표준 18.2시간</small>
-              </label>
-              <label data-affects="adenosine">
-                <span>빠지는 시상수 <b id="fallTauValue"></b></span>
-                <input id="fallTau" type="range" min="2" max="8" step="0.1" value="4.2" />
-                <small>자는 동안의 시상수. 8시간 자도 15%가 남는다</small>
-              </label>
-              <label data-affects="adenosine">
-                <span>아침 잔여 아데노신 <b id="initialAdenosineValue"></b></span>
-                <input id="initialAdenosine" type="range" min="0" max="60" step="1" value="9" />
-                <small>푹 잔 다음 날 아침이 9%. 올리면 빚지고 시작</small>
-              </label>
-              <label data-affects="circadian">
-                <span>몸시계 주기 <b id="periodValue"></b></span>
-                <input id="cyclePeriod" type="range" min="23" max="25.5" step="0.1" value="24.2" />
-                <small>고유 주기는 평균 24.2시간. 매일 조금씩 밀린다</small>
-              </label>
-              <label data-affects="circadian">
-                <span>각성 최저 시각 <b id="troughClockValue"></b></span>
-                <input id="troughClock" type="range" min="0" max="23" step="1" value="5" />
-                <small>심부 체온 최저점 무렵. 하루가 통째로 이동한다</small>
-              </label>
-              <label data-affects="threshold">
-                <span>잠드는 선 높이 <b id="sleepThresholdValue"></b></span>
-                <input id="sleepThreshold" type="range" min="-10" max="25" step="1" value="0" />
-                <small>0이면 각성 신호와 만나는 순간 잠든다</small>
-              </label>
-              <label data-affects="threshold">
-                <span>깨는 선 깊이 <b id="wakeGapValue"></b></span>
-                <input id="wakeGap" type="range" min="5" max="40" step="1" value="20" />
-                <small>각성 신호에서 이만큼 아래. 깊을수록 오래 잔다</small>
-              </label>
-              <label data-affects="adenosine">
-                <span>수면 한계 시간 <b id="sleepLimitValue"></b></span>
-                <input id="sleepLimit" type="range" min="4" max="12" step="0.5" value="9" />
-                <small>알람이다. 깨는 선에 닿지 않아도 일어난다</small>
-              </label>
-            </div>
-
-            <div class="sp-control-foot">
-              <label class="toggle-card">
-                <span>자동수면 <b id="autoSleepValue"></b></span>
-                <input id="autoSleep" type="checkbox" checked />
-              </label>
-              <label class="toggle-card">
-                <span>강제수면 만들기 <b id="forcedModeValue"></b></span>
-                <input id="forcedMode" type="checkbox" />
-              </label>
-              <div class="button-row">
-                <button id="clearForcedSleep" type="button">강제수면 해제</button>
-                <button id="resetDefaults" type="button">기본값으로</button>
-              </div>
-              <p class="drag-help">
-                드래그로 구간 생성, 클릭으로 삭제.
-                <b id="forcedCountValue"></b>
+      <!-- 이 장면은 그래프가 곧 장면이다. 조절하는 동안 두 곡선이 늘 제자리에 보여야 한다(작성자가 여러 번 고친 문제) -->
+      <div class="stage__view">
+        <figure class="scene sp-scene" id="sp-scene" aria-labelledby="sp-fig-scene">
+          <div class="scene__frame">
+            <!-- 그림은 sleep_pressure.js가 이 칸의 실제 픽셀 크기로 그린다(글자가 줄어들지 않게). '지금'을 옮기는 슬라이더이기도 하다 -->
+            <div class="chart__plot sp-plot" id="sp-plot" aria-label="지금 시각" aria-describedby="sp-plot-help"></div>
+            <!-- '지금' 선에 붙은 판독 하나. 같은 값을 그래프(슬라이더)의 aria-valuetext가 읽어 주므로 보조기기에서는 감춘다 -->
+            <div class="sp-now" id="sp-now" aria-hidden="true">
+              <p class="sp-now__when"><span class="num" data-now="when">1일차 23:00</span><span class="sp-now__state" data-now="state">깨어 있음</span><span class="sp-now__next"><span data-now="next-label">잠들기까지</span> <b data-now="next">6분</b></span></p>
+              <p class="sp-now__values">
+                <span><i class="key key--band" style="--tone: var(--d-adenosine)"></i><span class="sp-now__name">아데노신</span><b class="num" data-now="adenosine">62%</b></span>
+                <span><i class="key key--line" style="--tone: var(--d-clock)"></i><span class="sp-now__name">각성 신호</span><b class="num" data-now="signal">62%</b></span>
+                <span><i class="key key--line" style="--tone: var(--d-pressure)"></i><span class="sp-now__name">졸림</span><b class="num" data-now="drowsy">100</b></span>
               </p>
             </div>
+            <!-- 강제수면 구간마다 지우기 단추가 하나씩 얹힌다(js가 만든다) -->
+            <div class="sp-naps" id="sp-nap-pins"></div>
+            <!-- '그림에 끌어서 정하기'를 켠 동안에만 보인다 -->
+            <p class="sp-draw-hint" id="sp-draw-hint" hidden>가로로 끌어 재울 구간을 정합니다</p>
+          </div>
+        </figure>
+        <p class="visually-hidden" id="sp-plot-help">좌우 방향키로 6분씩, Shift와 함께 누르면 1시간씩 '지금'을 옮깁니다. Home과 End는 처음과 끝입니다. 같은 값이 아래 “표로 보기”에도 있습니다.</p>
+
+        <dl class="strip">
+          <div><dt>평균 취침</dt><dd><span class="num" data-out="bed">23:14</span></dd><dd class="delta" data-delta="bed" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></dd></div>
+          <div><dt>한 번에 평균</dt><dd><span class="num" data-out="length">8시간</span></dd><dd class="delta" data-delta="length" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></dd></div>
+          <div><dt>깰 때 잔여</dt><dd><span class="num" data-out="residual">9%</span></dd><dd class="delta" data-delta="residual" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></dd></div>
+        </dl>
+      </div>
+
+      <div class="stage__actions">
+        <!-- 재생이 주 조절이다. 문지르기 눈금자에는 전체 기간의 잠든 구간과 지금 보이는 창이 함께 그려진다 -->
+        <div class="sp-time">
+          <div class="transport sp-transport" id="sp-transport">
+            <button class="transport__play" type="button" data-play><span class="transport__icon" aria-hidden="true"></span><span data-play-word>재생</span></button>
+            <div class="sp-ruler" id="sp-ruler">
+              <div class="sp-ruler__map" id="sp-ruler-map" aria-hidden="true"></div>
+              <input class="transport__scrub" type="range" data-scrub aria-label="지금 시각 (전체 기간)">
+            </div>
+            <span class="transport__time num" data-time aria-hidden="true"></span>
+          </div>
+          <div class="field sp-window">
+            <span class="field__name" id="sp-n-window">한 화면에</span>
+            <div class="seg" role="radiogroup" aria-labelledby="sp-n-window" id="sp-window">
+              <label><input type="radio" name="sp-window" value="12"><span>12시간</span></label>
+              <label><input type="radio" name="sp-window" value="24" checked><span>24시간</span></label>
+              <label><input type="radio" name="sp-window" value="48"><span>48시간</span></label>
+            </div>
           </div>
         </div>
-      </section>
 
-      <section class="insight-grid" aria-label="핵심 설명">
-        <article>
-          <span class="metric">01</span>
-          <h3>차오르는 쪽과 붙잡는 쪽</h3>
-          <p>
-            잠은 아데노신 하나로 결정되지 않습니다. 깨어 있는 시간이 밀어 올리는 힘과, 시각에 따라
-            오르내리는 각성 신호가 만나는 자리에서 취침 시각이 정해집니다.
-          </p>
-        </article>
-        <article>
-          <span class="metric">02</span>
-          <h3>저녁에 가장 말똥한 이유</h3>
-          <p>
-            각성 신호는 매끈한 sin이 아니라 저녁까지 완만히 오르다 새벽에 급락하는 비대칭 곡선입니다.
-            그래서 하루 종일 아데노신이 쌓였는데도 저녁 9시쯤엔 오히려 정신이 듭니다.
-          </p>
-        </article>
-        <article>
-          <span class="metric">03</span>
-          <h3>8시간을 자도 다 안 빠진다</h3>
-          <p>
-            빠지는 시상수가 4.2시간이라 8시간을 자도 잠들 때의 15%가 남습니다. 이 잔량이 다음 날의
-            출발점이고, 덜 자면 그만큼 높은 데서 하루를 시작하게 됩니다. 시뮬레이션 길이를 늘려
-            열흘까지 돌려 보면 이 잔량이 어떻게 누적되는지 보입니다.
-          </p>
-        </article>
-      </section>
+        <!-- 해보기는 범례보다 위에 둔다. 화면이 낮아도(768px) 그림과 함께 한 화면에 남아야 하는 것은 조작이다 -->
+        <div class="sp-do">
+          <h2 class="stage__invite">네 가지를 해봅니다</h2>
+          <div class="chips" role="group" aria-label="실험 네 가지">
+            <button class="chip" type="button" data-try="allNighter" aria-pressed="false">밤샘하기</button>
+            <button class="chip" type="button" data-try="nap" aria-pressed="false">낮잠 재우기</button>
+            <button class="chip" type="button" data-try="owl" aria-pressed="false">올빼미형으로</button>
+            <button class="chip" type="button" data-try="freeRun" aria-pressed="false">몸시계 25.5시간</button>
+            <button class="chip chip--reset" type="button" id="sp-reset">기본값으로</button>
+          </div>
+        </div>
 
-      <p class="sp-note">
-        수치는 Borbély의 2-프로세스 모형(1982)과 Daan·Beersma·Borbély(1984)의 시상수·파형을 따랐지만,
-        기본값이 23:00 취침 / 07:00 기상으로 맞아떨어지도록 각성 신호의 크기는 역산해 넣은 값입니다.
-        개인차와 실제 측정치를 대신하지 않습니다.
-      </p>
-    </main>
+        <div class="sp-caption">
+          <p class="figcap" id="sp-fig-scene"><span class="figcap__no" data-fig></span><span class="figcap__name">두 곡선이 만나는 자리</span><span class="figcap__note">졸림 지수는 −100~100의 바깥을 눌러 그렸습니다</span><span class="badge">개념 모델</span></p>
+          <ul class="legend" aria-label="그림 범례">
+            <li><span class="key key--band" style="--tone: var(--d-adenosine)"></span>아데노신 = 쌓인 수면압력</li>
+            <li><span class="key key--line" style="--tone: var(--d-clock)"></span>각성 신호</li>
+            <li><span class="key sp-key-sleepline"></span>잠드는 선</li>
+            <li><span class="key sp-key-wakeline"></span>깨는 선</li>
+            <li><span class="key key--line" style="--tone: var(--d-pressure)"></span>졸림 지수</li>
+            <li><span class="key key--band sp-key-asleep"></span>잠든 구간</li>
+            <li id="sp-legend-ghost" hidden><span class="key key--ghost" style="--tone: var(--d-adenosine)"></span>바꾸기 직전</li>
+          </ul>
+        </div>
 
-    <script src="../nav.js"></script>
-    <script src="../shared.js"></script>
-    <script src="../app.js"></script>
-  </body>
+        <div class="sp-folds">
+          <details class="fold sp-guide">
+            <summary>그림 읽는 법</summary>
+            <div class="fold__body sp-guide__body">
+              <section>
+                <h3>화면은 세 층입니다</h3>
+                <ul>
+                  <li><b>위 칸</b> — 잠을 밀어 올리는 힘과 붙잡는 힘. 세로축은 0~100%이고, 두 힘을 같은 눈금 위에 올려 놓았기 때문에 <b>높이를 직접 비교</b>할 수 있습니다.</li>
+                  <li><b>아래 칸</b> — 졸림 지수. 두 문턱 사이를 100등분한 값이라 <b>0이면 막 깨는 지점, 100이면 막 잠드는 지점</b>입니다. 100을 넘으면 이미 자고 있어야 할 만큼 졸리고, 0 아래로 내려가면 그만큼 말똥합니다. 작성자가 읽기 쉽게 만든 눈금이지 측정 단위가 아닙니다.</li>
+                  <li><b>재생 막대의 눈금자</b> — 위 그림은 전체 기간 중 일부만 잘라 보여 줍니다. 지금 며칠째 어디를 보고 있는지가 눈금자 위의 밝은 창으로 표시되고, 잠든 구간이 그 위에 막대로 찍힙니다.</li>
+                </ul>
+              </section>
+              <section>
+                <h3>선과 색이 뜻하는 것</h3>
+                <dl class="sp-guide__keys">
+                  <dt><span class="key key--band" style="--tone: var(--d-adenosine)"></span>초록 선 · 초록 면</dt>
+                  <dd><b>아데노신(과정 S)</b>. 깨어 있는 동안 차오르고 자는 동안 빠집니다. 쌓인 양이 곧 <b>수면압력</b>입니다. 바닥까지 채워 둔 이유는 “쌓인 양”이 선보다 부피로 읽히기 때문입니다.</dd>
+                  <dt><span class="key key--line" style="--tone: var(--d-clock)"></span>보라 실선</dt>
+                  <dd><b>몸시계의 각성 신호(과정 C)</b>. 잠을 잤든 안 잤든 시계에 따라 혼자 도는 파형입니다. 저녁까지 완만히 오르다 새벽에 급락하는 비대칭 곡선이라, 이것 때문에 저녁 9시쯤 오히려 정신이 듭니다.</dd>
+                  <dt><span class="key sp-key-sleepline"></span>보라 긴 점선</dt>
+                  <dd><b>잠드는 선</b>. 각성 신호에서 ‘잠드는 선 높이’만큼 위로 옮긴 <b>계산된 선</b>이라 점선입니다. 초록이 이 선을 뚫는 순간이 취침입니다. 기본값이 +0%p라 실선과 정확히 포개져 보이지 않다가, 슬라이더를 움직이면 떨어져 나옵니다.</dd>
+                  <dt><span class="key sp-key-wakeline"></span>보라 짧은 점선</dt>
+                  <dd><b>깨는 선</b>. 각성 신호에서 ‘깨는 선 깊이’만큼 아래로 옮긴 선. 초록이 여기까지 내려오면 기상입니다.</dd>
+                  <dt><span class="key key--band" style="--tone: var(--d-clock)"></span>옅은 보라 띠</dt>
+                  <dd>두 문턱 사이. <b>이 안에 있으면 자지도 깨지도 않습니다.</b> 띠 자체가 각성 신호를 따라 오르내리므로, 이 덩어리가 출렁이는 모양이 곧 몸시계입니다.</dd>
+                  <dt><span class="key sp-key-over"></span>진한 초록 덩어리</dt>
+                  <dd>아데노신이 잠드는 선 위로 넘친 부분. <b>이 면적이 ‘넘친 수면압력’</b>이고, 두꺼울수록 곯아떨어진 상태입니다.</dd>
+                  <dt><span class="key key--band sp-key-asleep"></span>밝은 세로 띠</dt>
+                  <dd>잠들어 있는 구간. 위쪽에 잔 시간과 취침·기상 시각이 적힙니다. 강제로 재운 구간에는 “강제”가 붙고 지우기 단추가 달립니다.</dd>
+                  <dt><span class="key sp-key-now"></span>밝은 세로선 + 판독</dt>
+                  <dd>‘지금’. 화면은 이 선을 가운데 두고 따라 움직입니다. 선 꼭대기에 적힌 글과 숫자가 전부 이 시점 값입니다.</dd>
+                  <dt><span class="key sp-key-night"></span>가로축 밑의 굵은 선</dt>
+                  <dd>밤(22~06시). 주기나 최저 시각을 옮겼을 때 잠이 실제 밤에서 얼마나 벗어났는지 견주는 기준입니다.</dd>
+                </dl>
+              </section>
+              <section>
+                <h3>조작</h3>
+                <ul>
+                  <li><b>시간 옮기기</b> — 그림 위에서 ‘지금’ 선을 끌거나, <b>재생</b>으로 자동으로 흘려보내거나, 재생 막대의 눈금자를 직접 끕니다. 손으로 옮기면 재생은 멈춥니다.</li>
+                  <li><b>확대·축소</b> — 12 / 24 / 48시간 단추. 12시간이면 곡선의 굴곡이, 48시간이면 이틀치 리듬이 보입니다.</li>
+                  <li><b>기간</b> — 시뮬레이션 길이를 2~10일로. 길게 잡으면 취침 시각이 매일 조금씩 밀리는 것이 보입니다.</li>
+                  <li><b>값 읽기</b> — ‘지금’ 선을 옮기면 그 시각의 세 값(아데노신 · 각성 신호 · 졸림 지수)과 다음 변화까지 남은 시간이 선 꼭대기에 적힙니다. 선을 옮기지 않고 마우스만 올려도 그 자리의 값이 뜹니다.</li>
+                  <li><b>강제수면</b> — ‘그림에 끌어서 정하기’를 켠 뒤 그림을 가로로 끌면 그 구간을 억지로 재웁니다(낮잠·알람). 30분 단위로 붙습니다. 끌지 않고 ‘지금부터 재우기’ 단추로도 만들 수 있고, 만든 구간은 어디든 한 번 누르면 골라지고, 한 번 더 누르면 지워집니다. 그 위의 지우기 단추나 목록에서도 지웁니다.</li>
+                  <li><b>자동수면 끄기</b> — 문턱을 넘어도 재우지 않습니다. 밤샘을 보고 싶을 때 씁니다.</li>
+                  <li><b>가는 곡선</b> — 조절을 만지면 <b>바꾸기 직전 곡선</b>이 가늘고 옅게 잠깐 겹쳐 남습니다. 그 조절이 무엇을 움직였는지 비교하라고 둔 것입니다.</li>
+                  <li><b>기본값으로</b> — 23:06 취침 / 07:06 기상으로 되돌립니다. 헤매면 여기부터 다시 시작하세요.</li>
+                </ul>
+              </section>
+            </div>
+          </details>
+          <details class="fold">
+            <summary>표로 보기</summary>
+            <div class="fold__body"><table class="datatable" id="sp-table-scene"></table></div>
+          </details>
+        </div>
+      </div>
+
+      <div class="stage__rail">
+        <div class="status" id="sp-status" role="status" aria-live="polite">
+          <p class="status__main" data-status="main">1일차 23:06에 초록이 잠드는 선을 뚫고 잠들어, 8시간 뒤 07:06에 깹니다.</p>
+          <p class="status__hint" data-status="hint">그림 위에서 ‘지금’ 선을 끌거나 재생해, 두 곡선이 만나는 순간을 지나가 보세요.</p>
+        </div>
+
+        <div class="readouts" data-wide-only>
+          <div class="readout" id="sp-read-bed">
+            <span class="readout__label">평균 취침 시각</span>
+            <span class="readout__value"><span class="num" data-out="bed">23:14</span></span>
+            <span class="delta" data-delta="bed" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></span>
+          </div>
+          <div class="readout" id="sp-read-length">
+            <span class="readout__label">한 번에 평균</span>
+            <span class="readout__value readout__value--mid"><span class="num" data-out="length">8시간</span></span>
+            <span class="delta" data-delta="length" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></span>
+          </div>
+          <dl class="statline sp-summary" id="sp-summary">
+            <div><dt>잠든 횟수</dt><dd class="num" data-out="count">3번</dd></div>
+            <div><dt>평균 기상</dt><dd class="num" data-out="wake">07:14</dd></div>
+            <div><dt>깰 때 잔여</dt><dd class="num" data-out="residual">9%</dd></div>
+            <div><dt>최고 졸림</dt><dd class="num" data-out="peak">103</dd></div>
+          </dl>
+        </div>
+
+        <!-- 조절은 "어느 곡선을 움직이는가"로 묶는다. 칸의 높이를 붙박아, 묶음을 바꿔도 아래가 밀리지 않는다 -->
+        <div class="sp-bench" id="sp-bench" data-side="left">
+          <div class="field sp-bench__pick">
+            <h2 class="rail-title" id="sp-n-group">곡선을 직접 움직입니다</h2>
+            <div class="seg" role="radiogroup" aria-labelledby="sp-n-group" id="sp-group">
+              <label><input type="radio" name="sp-group" value="adenosine" checked><span>아데노신</span></label>
+              <label><input type="radio" name="sp-group" value="clock"><span>몸시계</span></label>
+              <label><input type="radio" name="sp-group" value="threshold"><span>문턱과 알람</span></label>
+            </div>
+          </div>
+          <div class="sp-panels">
+            <div class="sp-panel" data-group="adenosine">
+              <p class="sp-panel__what"><span class="key key--band" style="--tone: var(--d-adenosine)"></span>초록 면이 차고 빠지는 빠르기</p>
+              <div class="slider" data-curve="adenosine">
+                <label for="sp-rise"><span class="slider__name">차오르는 시상수</span><span class="slider__value" aria-hidden="true">18.2시간</span></label>
+                <input type="range" id="sp-rise" min="10" max="24" step="0.2" value="18.2" aria-describedby="sp-h-rise">
+                <p class="sp-hint" id="sp-h-rise">남은 거리의 63%를 메우는 시간. 표준은 18.2시간입니다</p>
+              </div>
+              <div class="slider" data-curve="adenosine">
+                <label for="sp-fall"><span class="slider__name">빠지는 시상수</span><span class="slider__value" aria-hidden="true">4.2시간</span></label>
+                <input type="range" id="sp-fall" min="2" max="8" step="0.1" value="4.2" aria-describedby="sp-h-fall">
+                <p class="sp-hint" id="sp-h-fall">자는 동안의 시상수. 8시간 자도 15%가 남습니다</p>
+              </div>
+              <div class="slider" data-curve="adenosine">
+                <label for="sp-initial"><span class="slider__name">아침 잔여 아데노신</span><span class="slider__value" aria-hidden="true">9%</span></label>
+                <input type="range" id="sp-initial" min="0" max="60" step="1" value="9" aria-describedby="sp-h-initial">
+                <p class="sp-hint" id="sp-h-initial">푹 잔 다음 날 아침이 9%. 올리면 빚지고 시작합니다</p>
+              </div>
+            </div>
+            <div class="sp-panel" data-group="clock" hidden>
+              <p class="sp-panel__what"><span class="key key--line" style="--tone: var(--d-clock)"></span>보라 선이 도는 주기와 자리</p>
+              <div class="slider" data-curve="clock">
+                <label for="sp-period"><span class="slider__name">몸시계 주기</span><span class="slider__value" aria-hidden="true">24.2시간</span></label>
+                <input type="range" id="sp-period" min="23" max="25.5" step="0.1" value="24.2" aria-describedby="sp-h-period">
+                <p class="sp-hint" id="sp-h-period">고유 주기는 평균 24.2시간. 매일 조금씩 밀립니다</p>
+              </div>
+              <div class="slider" data-curve="clock">
+                <label for="sp-trough"><span class="slider__name">각성 최저 시각</span><span class="slider__value" aria-hidden="true">05:00</span></label>
+                <input type="range" id="sp-trough" min="0" max="23" step="1" value="5" aria-describedby="sp-h-trough">
+                <p class="sp-hint" id="sp-h-trough">심부 체온 최저점 무렵. 하루가 통째로 이동합니다</p>
+              </div>
+            </div>
+            <div class="sp-panel" data-group="threshold" hidden>
+              <p class="sp-panel__what"><span class="key sp-key-wakeline"></span>잠들고 깨는 점선의 자리, 그리고 알람</p>
+              <div class="slider" data-curve="threshold">
+                <label for="sp-onset"><span class="slider__name">잠드는 선 높이</span><span class="slider__value" aria-hidden="true">+0%p</span></label>
+                <input type="range" id="sp-onset" min="-10" max="25" step="1" value="0" aria-describedby="sp-h-onset">
+                <p class="sp-hint" id="sp-h-onset">0이면 각성 신호와 만나는 순간 잠듭니다</p>
+              </div>
+              <div class="slider" data-curve="threshold">
+                <label for="sp-wake"><span class="slider__name">깨는 선 깊이</span><span class="slider__value" aria-hidden="true">20%p</span></label>
+                <input type="range" id="sp-wake" min="5" max="40" step="1" value="20" aria-describedby="sp-h-wake">
+                <p class="sp-hint" id="sp-h-wake">각성 신호에서 이만큼 아래. 깊을수록 오래 잡니다</p>
+              </div>
+              <div class="slider" data-curve="threshold">
+                <label for="sp-limit"><span class="slider__name">수면 한계 시간</span><span class="slider__value" aria-hidden="true">9.0시간</span></label>
+                <input type="range" id="sp-limit" min="4" max="12" step="0.5" value="9" aria-describedby="sp-h-limit">
+                <p class="sp-hint" id="sp-h-limit">알람입니다. 깨는 선에 닿지 않아도 일어납니다</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 잠을 직접 정하는 조절: 자동수면을 끄거나(밤샘), 원하는 구간을 억지로 재운다(강제수면 = 낮잠을 재운다) -->
+        <div class="sp-force" id="sp-force" data-side="right">
+          <div class="sp-force__auto">
+            <label class="switch switch--named switch--row"><span class="switch__name">자동수면 <span class="sp-force__aside">문턱을 넘으면 재웁니다</span></span><input type="checkbox" role="switch" id="sp-auto" checked><span class="switch__track"></span><span class="switch__state">켜짐</span></label>
+          </div>
+          <h2 class="rail-title">강제수면 <span>원하는 구간을 억지로 재웁니다(낮잠)</span></h2>
+          <div class="sp-force__make">
+            <div class="seg" role="radiogroup" aria-label="재울 길이" id="sp-nap-length">
+              <label><input type="radio" name="sp-nap-length" value="0.5"><span>30분</span></label>
+              <label><input type="radio" name="sp-nap-length" value="1"><span>1시간</span></label>
+              <label><input type="radio" name="sp-nap-length" value="2" checked><span>2시간</span></label>
+              <label><input type="radio" name="sp-nap-length" value="4"><span>4시간</span></label>
+            </div>
+            <button class="btn" type="button" id="sp-nap-add">지금부터 재우기</button>
+          </div>
+          <div class="sp-force__draw">
+            <button class="btn" type="button" id="sp-nap-draw" aria-pressed="false">그림에 끌어서 정하기</button>
+            <button class="chip chip--reset" type="button" id="sp-nap-clear">강제수면 해제</button>
+          </div>
+          <p class="sp-force__count" id="sp-nap-count">강제수면 없음</p>
+          <ul class="sp-force__list" id="sp-nap-list" aria-label="만든 강제수면"></ul>
+        </div>
+      </div>
+
+      <!-- 여러 날 한눈에: 하루가 한 줄. 취침 시각이 날마다 어디로 가는지가 막대의 기울기로 보인다 -->
+      <div class="stage__chart">
+        <figure class="chart" aria-labelledby="sp-fig-days">
+          <div class="chart__head">
+            <figcaption class="figcap" id="sp-fig-days"><span class="figcap__no" data-fig></span><span class="figcap__name">날마다의 잠</span><span class="figcap__note">한 줄이 하루, 낮 12시에서 다음 날 낮 12시까지</span><span class="badge">개념 모델</span></figcaption>
+            <div class="chart__controls">
+              <div class="slider slider--inline">
+                <label for="sp-days"><span class="slider__name">시뮬레이션 길이</span><span class="slider__value" aria-hidden="true">3일</span></label>
+                <input type="range" id="sp-days" min="2" max="10" step="1" value="3">
+              </div>
+            </div>
+          </div>
+          <div class="chart__plot sp-days" id="sp-days-plot" aria-label="날마다의 잠 값 읽기" aria-describedby="sp-days-help"></div>
+          <p class="visually-hidden" id="sp-days-help">좌우 방향키로 잠든 구간을 하나씩 옮기며 읽습니다. Home과 End는 처음과 끝, Esc는 닫기입니다. 같은 값이 아래 “표로 보기”에도 있습니다.</p>
+          <div class="chart__foot">
+            <ul class="legend" aria-label="그래프 범례">
+              <li><span class="key sp-key-bar"></span>저절로 든 잠</li>
+              <li><span class="key sp-key-bar sp-key-bar--forced"></span>강제수면</li>
+              <li><span class="key key--ref"></span>평균 취침 · 기상</li>
+              <li><span class="key key--dot" style="--tone: var(--moon)"></span>지금</li>
+            </ul>
+            <details class="fold">
+              <summary>표로 보기</summary>
+              <div class="fold__body"><table class="datatable" id="sp-table-days"></table></div>
+            </details>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="tries" aria-labelledby="sp-tries-title">
+      <h2 class="section-title" id="sp-tries-title">해보기 · 알게 되는 것</h2>
+      <ol class="tries__list">
+        <li class="try">
+          <h3 class="try__title">밤샘하면 왜 새벽에 정신이 드나</h3>
+          <p class="try__text">자동수면을 끄고 48시간 창으로 봅니다. 아데노신은 계속 오르는데 졸림 지수는 아침에 <b>오히려 내려갑니다.</b> 하루주기가 다시 올라오기 때문이고, 이게 밤샘 중 “해 뜨니까 멀쩡해지는” 그 구간입니다.</p>
+          <button class="btn try__btn" type="button" data-try="allNighter" aria-pressed="false"><span class="try__do">해보기</span><span>자동수면 끄고 48시간 보기</span></button>
+        </li>
+        <li class="try">
+          <h3 class="try__title">낮잠이 밤잠을 밀어낸다</h3>
+          <p class="try__text">강제수면으로 오후 2~4시를 재워 봅니다. 초록이 뚝 떨어지고, 그날 밤 잠드는 선에 닿는 시각이 뒤로 밀립니다. 쌓아 둔 압력을 미리 써 버린 결과입니다.</p>
+          <button class="btn try__btn" type="button" data-try="nap" aria-pressed="false"><span class="try__do">해보기</span><span>오후 2~4시 재우기</span></button>
+        </li>
+        <li class="try">
+          <h3 class="try__title">올빼미와 아침형은 위상이 다르다</h3>
+          <p class="try__text">‘각성 최저 시각’을 05:00에서 09:00으로 옮깁니다. 곡선 모양은 그대로인데 <b>하루가 통째로 뒤로 이동</b>합니다. 잠이 부족한 게 아니라 시계가 밀린 상태입니다.</p>
+          <button class="btn try__btn" type="button" data-try="owl" aria-pressed="false"><span class="try__do">해보기</span><span>각성 최저 시각을 09:00으로</span></button>
+        </li>
+        <li class="try">
+          <h3 class="try__title">고유 주기가 24시간이 아니라서</h3>
+          <p class="try__text">‘몸시계 주기’를 25.5시간으로 올리고 기간을 10일로 늘립니다. 취침 시각이 매일 조금씩 밀려 결국 낮밤이 뒤집힙니다. 실제 인간의 고유 주기는 평균 24.2시간이고, 아침 햇빛이 매일 이 차이를 되돌려 놓습니다.</p>
+          <button class="btn try__btn" type="button" data-try="freeRun" aria-pressed="false"><span class="try__do">해보기</span><span>주기 25.5시간 · 10일</span></button>
+        </li>
+      </ol>
+    </section>
+
+    <!-- 작성자의 "핵심 설명" 세 장. 문장은 그대로 싣고, 문장이 말하는 것을 장면에 걸어 주는 단추를 붙인다 -->
+    <section class="tries sp-insights" aria-labelledby="sp-insights-title">
+      <h2 class="section-title" id="sp-insights-title">핵심 설명</h2>
+      <ol class="tries__list">
+        <li class="try">
+          <h3 class="try__title">차오르는 쪽과 붙잡는 쪽</h3>
+          <p class="try__text">잠은 아데노신 하나로 결정되지 않습니다. 깨어 있는 시간이 밀어 올리는 힘과, 시각에 따라 오르내리는 각성 신호가 만나는 자리에서 취침 시각이 정해집니다.</p>
+          <button class="btn try__btn" type="button" data-try="meet" aria-pressed="false"><span class="try__do">해보기</span><span>기본값에서 만나는 자리 보기</span></button>
+        </li>
+        <li class="try">
+          <h3 class="try__title">저녁에 가장 말똥한 이유</h3>
+          <p class="try__text">각성 신호는 매끈한 sin이 아니라 저녁까지 완만히 오르다 새벽에 급락하는 비대칭 곡선입니다. 그래서 하루 종일 아데노신이 쌓였는데도 저녁 9시쯤엔 오히려 정신이 듭니다.</p>
+          <button class="btn try__btn" type="button" data-try="evening" aria-pressed="false"><span class="try__do">해보기</span><span>‘지금’을 저녁 9시로</span></button>
+        </li>
+        <li class="try">
+          <h3 class="try__title">8시간을 자도 다 안 빠진다</h3>
+          <p class="try__text">빠지는 시상수가 4.2시간이라 8시간을 자도 잠들 때의 15%가 남습니다. 이 잔량이 다음 날의 출발점이고, 덜 자면 그만큼 높은 데서 하루를 시작하게 됩니다. 시뮬레이션 길이를 늘려 열흘까지 돌려 보면 잔량은 그대로인데 취침 시각이 매일 밀립니다.</p>
+          <button class="btn try__btn" type="button" data-try="tenDays" aria-pressed="false"><span class="try__do">해보기</span><span>열흘로 늘려 보기</span></button>
+        </li>
+      </ol>
+    </section>
+
+    <section class="notes" aria-labelledby="sp-notes-title">
+      <h2 class="section-title" id="sp-notes-title">이 화면의 수치에 대하여</h2>
+      <div class="notes__grid">
+        <div class="notes__item">
+          <h3><span class="badge">개념 모델</span></h3>
+          <p>수치는 Borbély의 2-프로세스 모형(1982)과 Daan·Beersma·Borbély(1984)의 시상수·파형을 따랐지만, 기본값이 23시쯤 잠들어 7시쯤 깨도록 각성 신호의 크기는 역산해 넣은 값입니다. 개인차와 실제 측정치를 대신하지 않습니다.</p>
+        </div>
+        <div class="notes__item">
+          <h3><span class="badge badge--felt">체감용 환산</span></h3>
+          <p>졸림 지수는 깨는 선을 0, 잠드는 선을 100으로 놓고 그 사이를 100등분한, 이 화면이 만든 눈금입니다. 연구에서 쓰는 측정 단위가 아닙니다.</p>
+        </div>
+        <div class="notes__item notes__item--wide">
+          <h3><span class="badge badge--ref">참고</span></h3>
+          <ul class="sources">
+            <li>Borbély, A. A. (1982). <i>A two process model of sleep regulation.</i> Human Neurobiology 1, 195–204.</li>
+            <li>Daan, S., Beersma, D. G. M., &amp; Borbély, A. A. (1984). <i>Timing of human sleep: recovery process gated by a circadian pacemaker.</i> Am J Physiol 246, R161–R183.</li>
+            <li>Czeisler, C. A. et al. (1999). <i>Stability, precision, and near-24-hour period of the human circadian pacemaker.</i> Science 284, 2177–2181.</li>
+            <li>Dijk, D.-J., &amp; Czeisler, C. A. (1994). 저녁의 각성 유지 구간(wake maintenance zone)에 관한 근거.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <nav data-pager></nav>
+  </main>
+
+  <footer data-site-footer></footer>
+
+  <script src="../nav.js?v=2"></script>
+  <script src="../shared.js?v=2"></script>
+  <script src="../sleep_pressure.js?v=2"></script>
+</body>
 </html>
