@@ -1461,7 +1461,8 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
 .sp .stage__actions { row-gap: 0; padding-top: 6px; }
 .sp .stage__actions > * { flex: 0 0 100%; min-width: 0; }
 .sp-time { display: flex; align-items: flex-start; gap: var(--s-2) var(--s-5); flex-wrap: wrap; }
-.sp-transport { flex: 1 1 420px; align-items: flex-start; flex-wrap: nowrap; min-width: 0; }
+/* 바탕 폭 380px: 창 길이 묶음(네 칸)과 한 줄에 서는 가장 좁은 무대(720px)에서도 줄이 넘어가지 않는 값 */
+.sp-transport { flex: 1 1 380px; align-items: flex-start; flex-wrap: nowrap; min-width: 0; }
 .sp-transport .transport__time { min-width: 7.2em; line-height: var(--hit); font-size: var(--t-small); }
 /* 문지르기 막대 뒤에 전체 기간의 눈금자를 깐다: 지금 보이는 창, 잠든 구간, 날짜 */
 .sp-ruler { position: relative; flex: 1 1 200px; min-width: 120px; height: 52px; }
@@ -1568,6 +1569,33 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sp-s, .sp-a-line, .sp-nap-pin__x { transition: none; }
+}
+
+/* ── 01 확대 · 축소: 그림 오른쪽 위의 − + 와, 그림 위에 잠깐 뜨는 창 길이 ── */
+/* 자리는 그림의 위 여백(판독이 앉는 줄)의 오른쪽 끝. 곡선도 잠든 띠의 글자도 여기까지 올라오지 않는다.
+   판독은 이 단추 앞에서 멈춘다(sleep_pressure.js의 paintNow) */
+.sp-zoom { position: absolute; top: 8px; right: 18px; z-index: 2; display: inline-flex; gap: 2px; padding: 2px; background: var(--ink-2); border: 1px solid var(--line-3); border-radius: var(--radius); }
+.sp-zoom__btn {
+  position: relative; display: grid; place-items: center; width: 32px; height: 28px; padding: 0; background: transparent; border: 0; border-radius: 2px;
+  font-family: var(--font-num); font-size: 1.0625rem; line-height: 1; color: var(--text-1);
+  transition: background 0.15s, color 0.15s;
+}
+/* 보이는 크기는 28px이지만 누르는 자리는 위아래로 넓혀 40px를 채운다(단계 선택의 칸과 같은 방법) */
+.sp-zoom__btn::before { content: ""; position: absolute; inset: -6px 0; }
+.sp-zoom__btn:hover { background: var(--ink-4); }
+/* 끝까지 당겼거나 밀었으면 더 갈 데가 없다 */
+.sp-zoom__btn[aria-disabled="true"] { color: var(--line-3); cursor: not-allowed; }
+.sp-zoom__btn[aria-disabled="true"]:hover { background: transparent; }
+/* 강제수면 안내(.sp-draw-hint)와 같은 생김새. 자리는 그림의 아래쪽: 위쪽에는 '지금'의 판독과 잠든 띠의 글자가 있다 */
+.sp-zoom-hint { position: absolute; left: 50%; bottom: 58px; z-index: 2; transform: translateX(-50%); margin: 0; padding: 5px 12px; background: var(--ink-0); border: 1px solid var(--line-3); border-radius: var(--radius); font-size: var(--t-small); color: var(--text-1); white-space: nowrap; pointer-events: none; }
+.sp-plot[data-compact="true"] ~ .sp-zoom-hint { bottom: 34px; }
+@media (max-width: 719px) {
+  /* 좁은 그림에서는 판독 두 줄이 위 여백을 끝까지 쓴다. 단추를 얹을 자리가 없다 */
+  .sp-zoom { display: none; }
+}
+@media (max-width: 359px) {
+  /* 320px: 네 칸 묶음과 이름("한 화면에")이 한 줄에 서도록 칸의 여백을 줄인다 */
+  .sp-window .seg span { min-width: 0; padding: 0 6px; }
 }
 
 /* ── 02 움직이는 대포 (.ms-*) ─────────────────────────────────────── */

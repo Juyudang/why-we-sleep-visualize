@@ -37,7 +37,15 @@
 
   // ══ 화면 상수 ═══════════════════════════════════════════════
   const view = {
-    windowHours: 24,    // 한 화면에 보이는 시간
+    windowHours: 24,    // 한 화면에 보이는 시간(처음 값)
+    windowMin: 12,      // 이보다 더 당기면 곡선이 거의 직선이라 두 힘이 만나는 모양이 사라진다
+    // 확대 · 축소 단추가 밟는 계단. 전체 기간보다 긴 칸은 빼고, 끝에 전체 기간을 붙여 쓴다(zoomStops)
+    windowStops: [12, 24, 48, 72, 96, 120, 168],
+    // 휠 한 칸(마우스는 100, 트랙패드 핀치는 1~20)이 창 길이를 몇 배로 바꾸는가. 마우스 한 칸이 3배씩 뛰지 않게 한 번에 쓸 양을 묶는다
+    wheelZoomRate: 0.01, wheelZoomCap: 30,
+    wheelLinePx: 33,    // 줄 단위로 알리는 휠(파이어폭스의 마우스)을 픽셀로 어림하는 값
+    pinchMinPx: 24,     // 두 손가락이 이보다 붙으면 비율이 튄다. 이 거리 밑으로는 재지 않는다
+    zoomHintMs: 1300,   // 창 길이를 그림 위에 잠깐 적어 두는 시간
     now: 15,            // 첫날 22:00. 기본값에서 잠들기 한 시간쯤 전이다. 두 곡선이 만나는 자리가 '지금' 선에 가리지 않고 바로 앞에 보인다
     scrubStep: 0.05,    // 재생 막대의 한 칸 = 3분
     keyStep: 0.1,       // 그림 위 방향키 한 칸 = 6분(모델의 한 칸)
@@ -70,6 +78,12 @@
     pinDrop: 30,                          // 강제수면 띠의 글자 밑, 지우기 단추가 앉는 높이
     flagLead: 7,                          // 판독의 왼쪽 끝이 '지금' 선보다 이만큼 앞에서 시작한다(손잡이 구슬 위에 글머리가 온다)
     drowsyFewTicksBelow: 84,              // 아래 칸이 이보다 낮으면 눈금을 셋(0 · 100 · 500)만 적는다
+    // 가로축: 한 화면의 눈금이 이 개수를 넘지 않는 가장 촘촘한 간격을 고른다. 창을 넓히면 간격이 2 → 3 → 6 → 12 → 24시간으로 성겨진다.
+    // 12 · 24 · 48시간 창에서는 작성자가 정해 둔 간격(넓은 화면 2 · 3 · 6시간, 좁은 화면 3 · 6 · 12시간)이 그대로 나온다.
+    tickSteps: [1, 2, 3, 6, 12, 24, 48], ticksMost: 10, ticksMostNarrow: 5,
+    tickNoonFrom: 12,                     // 간격이 이 이상이면 눈금을 정오 · 자정에 맞춘다(여러 날을 볼 때 07시 · 19시보다 읽기 쉽다)
+    zoomGap: 10,                          // '지금'의 판독과 확대 · 축소 단추 사이
+    dayLabelMin: 46,                      // "n일차"가 서로 닿지 않는 최소 간격. 하루가 이보다 좁으면 하루씩 건너 적는다
   };
   const daysLayout = { rowHeight: 24, barInset: 6, margin: { top: 34, right: 18, bottom: 30, left: 58 }, marginNarrow: { top: 34, right: 10, bottom: 30, left: 48 }, narrowBelow: 520, axisFrom: 12, meanLabelGap: 118, hitPx: 14, timeLabelWidth: 40 };
   const rulerLayout = { height: 52, inset: 8, track: 20, labelMin: 40 };
@@ -294,6 +308,7 @@
   let result = null;
   let resultStamp = 0;   // 결과가 새로 나올 때마다 하나씩 오른다(표를 다시 지을지 가릴 때 쓴다)
   let viewStart = 0;     // 보이는 창의 왼쪽 끝(시간)
+  let windowAll = false; // '전체'를 골랐는가. 켜져 있으면 기간을 늘릴 때 창도 따라 늘어난다
   const totalHours = () => state.days * 24;
   const napsKeyOf = (naps) => naps.map((nap) => nap.start + "-" + nap.end).join(",");
   const settingsOf = (source) => ({
@@ -322,7 +337,7 @@
     format: { clock: clockText, dayClock: dayClockText, duration: formatDuration, wallClock: wallClockText },
     get state() { return JSON.parse(JSON.stringify(state)); },
     get result() { return result; },
-    get view() { return { start: viewStart, hours: state.windowHours }; },
+    get view() { return { start: viewStart, hours: state.windowHours, all: windowAll }; },
   };
 
   // 모델만 쓰는 곳(검증 스크립트 등)에서는 여기까지만 필요하다.
@@ -437,7 +452,7 @@
     if (lengthChanges) {
       // 기간 밖으로 나간 강제수면은 버리고, 걸친 것은 잘라 둔다.
       state.naps = state.naps.filter((nap) => nap.start < totalHours() - 1e-9).map((nap) => Object.assign({}, nap, { end: Math.min(nap.end, totalHours()) }));
-      state.windowHours = Math.min(state.windowHours, totalHours());
+      state.windowHours = windowAll ? totalHours() : Math.min(state.windowHours, totalHours());
       state.now = clamp(state.now, 0, totalHours());
     }
     state.napsKey = napsKeyOf(state.naps);
@@ -489,6 +504,7 @@
     delete patch.napsKey;
     delete patch.now;
     state.windowHours = target.view.windowHours;
+    windowAll = false;
     state.now = target.view.now;
     if (target.group) showGroup(target.group);
     commit(patch);
@@ -502,6 +518,7 @@
     selectedNap = null;
     setNapMode(false);
     state.windowHours = view.windowHours;
+    windowAll = false;
     state.now = view.now;
     showGroup("adenosine");
     commit(Object.assign({}, defaults), { ghost: false });
@@ -547,11 +564,62 @@
     });
   });
   const autoSwitch = bindSwitch($("sp-auto"), { words: ["꺼짐", "켜짐"], onChange: (on) => commit({ autoSleep: on }) });
-  const windowSeg = bindSegmented($("sp-window"), (value) => {
-    state.windowHours = Math.min(Number(value), totalHours());
+  // ── 확대 · 축소 ──
+  // 창은 언제나 '지금'을 가운데 두므로(targetViewStart), 확대 · 축소는 창의 길이만 바꾸면 된다.
+  const windowSegEl = $("sp-window");
+  const zoomInEl = $("sp-zoom-in");
+  const zoomOutEl = $("sp-zoom-out");
+  const zoomEl = $("sp-zoom");
+  const zoomHintEl = $("sp-zoom-hint");
+  let zoomHintTimer = 0;
+  const windowText = (hours) => {
+    const rounded = Math.round(hours);
+    return rounded >= 48 && rounded % 24 === 0 ? rounded / 24 + "일" : rounded + "시간";
+  };
+  const zoomStops = () => view.windowStops.filter((hours) => hours < totalHours() - 1e-9).concat(totalHours());
+  const windowFloor = () => Math.min(view.windowMin, totalHours());
+  function syncWindow() {
+    const value = windowAll ? "all" : String(state.windowHours);
+    windowSeg.set(value);
+    // 단추나 손짓으로 정한 길이(72시간, 37시간…)는 묶음에 없다. 그때는 아무 칸도 고르지 않은 채로 둔다(옛 칸이 눌린 채 남지 않게).
+    windowSegEl.querySelectorAll("input").forEach((input) => { if (input.value !== value) input.checked = false; });
+    zoomInEl.setAttribute("aria-disabled", String(state.windowHours <= windowFloor() + 1e-9));
+    zoomOutEl.setAttribute("aria-disabled", String(state.windowHours >= totalHours() - 1e-9));
+  }
+  // hint: 묶음에 적히지 않는 길이를 그림 위에 잠깐 적는다(단추 · 휠 · 두 손가락 · 글쇠). all: '전체'로 기억할지를 직접 정한다.
+  function setWindow(hours, options) {
+    const o = options || {};
+    const total = totalHours();
+    const next = clamp(hours, windowFloor(), total);
+    // 손짓으로 끝까지 밀어도 '전체'다. 숫자 칸(48시간)을 직접 고른 것만은 기간과 같아도 그 숫자로 남는다.
+    windowAll = o.all !== undefined ? o.all : next >= total - 1e-9;
+    state.windowHours = next;
     syncView(false);
     renderTime();
+    syncWindow();
+    window.clearTimeout(zoomHintTimer);
+    zoomHintEl.hidden = true;   // 묶음에서 직접 고르면 안내가 필요 없다. 앞선 손짓의 안내가 남아 있었다면 옛 길이를 말하고 있다
+    if (o.hint) {
+      const text = "한 화면에 " + windowText(next) + (windowAll ? " · 전체" : "");
+      zoomHintEl.textContent = text;
+      zoomHintEl.hidden = false;
+      // 휠은 한 번 굴릴 때 수십 번 온다. 손이 멈춘 뒤에 한 번만 읽어 준다.
+      zoomHintTimer = window.setTimeout(() => { zoomHintEl.hidden = true; liveEl.textContent = text; }, view.zoomHintMs);
+    }
+  }
+  // 단추와 글쇠는 계단을 밟는다. direction: +1 = 축소(더 긴 시간), −1 = 확대
+  function zoomStep(direction) {
+    const stops = zoomStops();
+    const now = state.windowHours;
+    const next = direction > 0 ? stops.find((hours) => hours > now + 1e-9) : stops.slice().reverse().find((hours) => hours < now - 1e-9);
+    if (next !== undefined) setWindow(next, { hint: true });
+  }
+  const windowSeg = bindSegmented(windowSegEl, (value) => {
+    if (value === "all") setWindow(totalHours(), { all: true });
+    else setWindow(Number(value), { all: false });
   });
+  zoomInEl.addEventListener("click", () => zoomStep(-1));
+  zoomOutEl.addEventListener("click", () => zoomStep(1));
   const groupSeg = bindSegmented($("sp-group"), (value) => showGroup(value));
   const napLengthSeg = bindSegmented($("sp-nap-length"));
   function showGroup(name) {
@@ -640,6 +708,12 @@
   }
   const pathOf = (points, value, x, y) => chart.line(points.map((point) => [x(point.t), y(value(point))]));
 
+  // 가로축 눈금 간격(시간). 창이 길수록 성겨진다.
+  function tickStep(hours, narrow) {
+    const most = narrow ? sceneLayout.ticksMostNarrow : sceneLayout.ticksMost;
+    const steps = sceneLayout.tickSteps;
+    return steps.find((step) => hours / step <= most + 1e-9) || steps[steps.length - 1];
+  }
   function drowsyScale(top, bottom) {
     const height = bottom - top;
     const yLow = bottom - height * drowsyAxis.share.below;
@@ -730,9 +804,15 @@
       axisD.append(create("text", { class: "c-quiet", x: plot.left + 62, y: low.top - 9 }, "100 = 잠드는 선 · 0 = 깨는 선"));
     }
 
-    const every = { 12: narrow ? 3 : 2, 24: narrow ? 6 : 3, 48: narrow ? 12 : 6 }[state.windowHours] || 6;
+    const every = tickStep(state.windowHours, narrow);
+    // 간격이 반나절 이상이면 눈금의 기준을 축의 처음(아침 7시)이 아니라 정오에 둔다. 하루 간격이면 날마다 정오에 하나씩 찍혀,
+    // 그 밑의 밤 선(22~06시) · 자정 선과 번갈아 놓인다.
+    const tickBase = every >= sceneLayout.tickNoonFrom ? (12 - model.dayStart + 24) % 24 % every : 0;
     const ticks = [];
-    for (let hour = Math.ceil(from / every - 1e-9) * every; hour <= to + 1e-9; hour += every) ticks.push({ value: hour, label: formatHour(model.dayStart + hour) });
+    for (let hour = Math.ceil((from - tickBase) / every - 1e-9) * every + tickBase; hour <= to + 1e-9; hour += every) {
+      // 낮은 그림에는 날짜 줄이 없다. 하루 간격의 눈금이 전부 "12시"면 며칠째인지 알 길이 없으므로 그때는 날짜를 적는다.
+      ticks.push({ value: hour, label: compact && every >= 24 ? splitClock(hour).day + "일차" : formatHour(model.dayStart + hour) });
+    }
     chart.axisX(fr, { scale: x, ticks });
     // 밤(22~06시)은 축 바로 아래의 굵은 선으로만 적는다. 그림 안을 칠하면 잠든 띠와 겹쳐 둘 다 흐려진다.
     const timeMarks = fr.layer("sp-time-marks");
@@ -743,12 +823,15 @@
     }
     // 자정마다 세로선과 "n일차". 날짜가 넘어가는 자리를 곡선 뒤에 조용히 깔아 둔다.
     const firstDay = splitClock(from).day;
-    const dayLabels = [{ px: plot.left, text: firstDay + "일차", anchor: "start" }];
+    // 여러 날을 한 화면에 넣으면 하루의 폭이 이름 한 칸보다 좁아진다. 그때는 이름만 하루씩 건너 적는다(자정 선은 다 긋는다).
+    const dayEvery = Math.max(1, Math.ceil(sceneLayout.dayLabelMin / (x(24) - x(0))));
+    const dayLabels = [{ px: plot.left, text: firstDay + "일차", anchor: "start", day: firstDay }];
     for (let hour = 24 - model.dayStart; hour < to; hour += 24) {
       if (hour <= from + 1e-9) continue;
       const px = x(hour);
       timeMarks.append(create("line", { class: "sp-midnight", x1: px, x2: px, y1: main.top, y2: plot.bottom }));
-      dayLabels.push({ px, text: splitClock(hour + 0.01).day + "일차", anchor: px > plot.right - 44 ? "end" : "start" });
+      const day = splitClock(hour + 0.01).day;
+      dayLabels.push({ px, text: day + "일차", anchor: px > plot.right - 44 ? "end" : "start", day });
     }
     dayLabels.forEach((label, at) => {
       const next = dayLabels[at + 1];
@@ -756,6 +839,7 @@
       if (compact) return;
       // 첫 이름(창의 왼쪽 끝)은 다음 자정이 바짝 붙어 있으면 적지 않는다.
       if (at === 0 && next && next.px - label.px < 52) return;
+      if (at > 0 && (label.day - firstDay) % dayEvery !== 0) return;
       timeMarks.append(create("text", { class: "sp-day", x: label.px + (at === 0 ? 0 : label.anchor === "end" ? -5 : 5), y: plot.bottom + 36, "text-anchor": label.anchor }, label.text));
     });
 
@@ -932,7 +1016,9 @@
     const px = scene.x(clamp(state.now, scene.from, scene.to));
     // 판독은 선의 꼭대기에서 오른쪽으로 뻗는다. 글자 길이가 달라져도 글머리는 선에 붙어 있다.
     // 오른쪽 끝에서는 그림 밖으로 나가지 않을 만큼만 왼쪽으로 물린다.
-    nowEl.style.left = clamp(px - sceneLayout.flagLead, 2, Math.max(2, frameEl.clientWidth - nowEl.offsetWidth - 2)).toFixed(1) + "px";
+    // 오른쪽 위에는 확대 · 축소 단추가 있다(넓은 화면). 판독은 그 앞에서 멈춘다.
+    const rightEdge = zoomEl.offsetWidth ? zoomEl.offsetLeft - sceneLayout.zoomGap : frameEl.clientWidth - 2;
+    nowEl.style.left = clamp(px - sceneLayout.flagLead, 2, Math.max(2, rightEdge - nowEl.offsetWidth)).toFixed(1) + "px";
     plotEl.setAttribute("aria-valuemin", "0");
     plotEl.setAttribute("aria-valuemax", String(totalHours()));
     plotEl.setAttribute("aria-valuenow", String(Math.round(state.now * 100) / 100));
@@ -1195,7 +1281,7 @@
   function syncControls() {
     sliderSpecs.forEach((spec) => sliders[spec.key].set(state[spec.key]));
     autoSwitch.set(state.autoSleep);
-    windowSeg.set(String(state.windowHours));
+    syncWindow();
     transport.range();
   }
   function renderPressed() {
@@ -1210,14 +1296,15 @@
     const key = resultStamp + ":" + state.windowHours + ":" + first;
     if (key === sceneTableKey) return;
     sceneTableKey = key;
-    const stepHours = state.windowHours >= 48 ? 2 : 1;
+    // 줄이 쉰 개를 넘지 않게 간격을 벌린다(열흘을 한 시간 간격으로 적으면 240줄이다).
+    const stepHours = state.windowHours > 144 ? 6 : state.windowHours > 96 ? 3 : state.windowHours >= 48 ? 2 : 1;
     const rows = [];
     for (let hour = first; hour <= viewStart + state.windowHours + 1e-9; hour += stepHours) {
       const read = readAt(result.sim, hour);
       rows.push([read.clock, read.adenosineText, read.signalText, read.drowsyText, read.stateText]);
     }
     chart.table(sceneTableEl, {
-      caption: "지금 보이는 창의 값 · " + dayClockText(first) + "부터 " + (stepHours === 1 ? "한 시간" : "두 시간") + " 간격",
+      caption: "지금 보이는 창의 값 · " + dayClockText(first) + "부터 " + ({ 1: "한 시간", 2: "두 시간", 3: "세 시간", 6: "여섯 시간" })[stepHours] + " 간격",
       columns: ["시각", "아데노신", "각성 신호", "졸림 지수", { name: "상태", text: true }], rows, across: true,
     });
   }
@@ -1299,8 +1386,30 @@
       frozen = true;
       stopGlide();
     };
+    // 두 손가락: 벌리면 확대(창이 짧아진다), 오므리면 축소. 처음 벌린 거리와 지금 거리의 비율만큼 창 길이를 바꾼다.
+    const fingers = new Map();   // pointerId → { x, y }
+    let pinch = null;            // { span, hours }: 두 번째 손가락이 닿은 순간의 거리와 창 길이
+    const fingerSpan = () => {
+      const [a, b] = Array.from(fingers.values());
+      return Math.max(view.pinchMinPx, Math.hypot(a.x - b.x, a.y - b.y));
+    };
+    const release = (event) => {
+      fingers.delete(event.pointerId);
+      // 한 손가락만 떼어도 손짓은 끝났다. 남은 손가락이 '지금'을 끌고 가지 않도록, 다 뗄 때까지는 아무것도 잡지 않는다.
+      if (pinch && fingers.size === 0) pinch = null;
+    };
     plotEl.addEventListener("pointerdown", (event) => {
       if (event.pointerType === "mouse" && event.button !== 0) return;
+      if (event.pointerType === "touch") {
+        fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (fingers.size === 2) {
+          // 첫 손가락이 하던 일('지금' 끌기 · 강제수면 그리기)은 없던 일로 돌린다.
+          finish(event, true);
+          pinch = { span: fingerSpan(), hours: state.windowHours };
+          hideHover();
+        }
+        if (pinch) return;
+      }
       const at = local(event);
       down = { x: event.clientX, touch: event.pointerType === "touch", moved: false, hour: hourAtPx(at.x) };
       hideHover();
@@ -1308,6 +1417,12 @@
       if (!down.touch) grab(event);
     });
     plotEl.addEventListener("pointermove", (event) => {
+      if (pinch) {
+        if (!fingers.has(event.pointerId)) return;
+        fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (fingers.size === 2) setWindow(pinch.hours * pinch.span / fingerSpan(), { hint: true });
+        return;
+      }
       const at = local(event);
       if (!down) { if (event.pointerType === "mouse") showHover(at.x, at.y); return; }
       if (!down.moved) {
@@ -1349,13 +1464,27 @@
       if (was.moved || cancelled) renderTime();
       if (was.moved && !napMode) announce();
     };
-    plotEl.addEventListener("pointerup", (event) => finish(event, false));
-    plotEl.addEventListener("pointercancel", (event) => finish(event, true));
-    plotEl.addEventListener("lostpointercapture", (event) => finish(event, true));
+    plotEl.addEventListener("pointerup", (event) => { release(event); finish(event, false); });
+    plotEl.addEventListener("pointercancel", (event) => { release(event); finish(event, true); });
+    plotEl.addEventListener("lostpointercapture", (event) => { release(event); finish(event, true); });
     plotEl.addEventListener("pointerleave", hideHover);
+    // 트랙패드에서 두 손가락을 벌리고 오므리면 브라우저는 Ctrl이 눌린 휠로 알려 준다. Ctrl · ⌘ 없이 굴리는 휠은
+    // 건드리지 않는다. 그림이 화면의 절반이라, 맨 휠까지 가로채면 페이지를 내릴 수가 없다.
+    plotEl.addEventListener("wheel", (event) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const delta = clamp(event.deltaY * (event.deltaMode === 1 ? view.wheelLinePx : 1), -view.wheelZoomCap, view.wheelZoomCap);
+      setWindow(state.windowHours * Math.exp(delta * view.wheelZoomRate), { hint: true });
+    }, { passive: false });
     plotEl.addEventListener("keydown", (event) => {
       const step = event.shiftKey ? view.keyBigStep : view.keyStep;
       let next = null;
+      // Ctrl · ⌘과 함께 누른 + −는 브라우저의 화면 배율이다. 그쪽은 건드리지 않는다.
+      if (!event.ctrlKey && !event.metaKey && (event.key === "+" || event.key === "=" || event.key === "-" || event.key === "_")) {
+        event.preventDefault();
+        zoomStep(event.key === "-" || event.key === "_" ? 1 : -1);
+        return;
+      }
       if (event.key === "ArrowRight" || event.key === "ArrowUp") next = state.now + step;
       else if (event.key === "ArrowLeft" || event.key === "ArrowDown") next = state.now - step;
       else if (event.key === "PageUp") next = state.now + view.keyBigStep;
