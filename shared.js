@@ -26,6 +26,7 @@
   // 배율 3짜리 휴대전화에서 그대로 따르면 픽셀 수가 9배가 된다. 2에서 멈춘다.
   const maxCanvasDpr = 2;
   const revealPadPx = 12;         // 해보기가 짚은 것을 굴려 보일 때 위아래로 남기는 여백
+  const railFadePx = 34;          // 쪽 넘김 화면의 계기반 아래 끝에 깔리는 그림자(styles.css의 22px)에 여백을 더한 높이. 그 위까지만 보이는 것으로 친다
 
   // 그래프 치수(픽셀). 글자 크기와 맞물려 있어 한곳에 모아 둔다.
   const defaultMargin = { top: 16, right: 16, bottom: 28, left: 44 };
@@ -47,7 +48,7 @@
 
   // 공용 파일끼리, 그리고 페이지 스크립트와의 약속 번호. 호환이 깨지게 고칠 때마다 1씩 올리고,
   // 각 HTML의 ../styles.css?v= ../nav.js?v= ../shared.js?v= 도 같은 수로 바꾼다(옛 캐시가 새 HTML과 섞이지 않게).
-  const version = 2;
+  const version = 4;
 
   if (!global.WWSNav) throw new Error("shared.js는 nav.js 다음에 읽어야 합니다.");
   // HTML 요소 만들기는 nav.js의 것을 그대로 쓴다. 같은 함수가 두 벌이면 한쪽만 고쳐져 어긋난다.
@@ -230,7 +231,7 @@
   // 꺼진 이유는 같은 .field 안의 [data-reason] 자리에 적는다.
   // 둘째 인자는 { onChange } 이고, 함수 하나만 넘겨도 된다.
   // { onReselect } 를 주면 '이미 고른 칸을 다시 고른 것'도 알린다(값을 넘긴다). 라디오는 그때 change를 내지 않는다.
-  // 같은 보기를 다시 눌러 결과 문장을 지우는 화면(07)처럼, 다시 누름이 뜻을 가질 때만 쓴다.
+  // 같은 보기를 다시 눌러 결과 문장을 지우는 화면(부록 · 열두 가지 비결)처럼, 다시 누름이 뜻을 가질 때만 쓴다.
   function bindSegmented(root, options) {
     const o = typeof options === "function" ? { onChange: options } : options || {};
     const inputs = Array.from(root.querySelectorAll('input[type="radio"]'));
@@ -346,6 +347,39 @@
     if ("ResizeObserver" in global) new ResizeObserver(ask).observe(node);
     else global.addEventListener("resize", ask);
     run();
+  }
+
+  // 쪽 넘김이 켜진 넓은 화면에서는 그래프 칸(.stage__chart)이 한 쪽을 다 쓴다(styles.css의 "6-1. 쪽 넘김"이 칸에 최소 높이를 준다).
+  // 그때 그림이 받을 높이를 돌려준다: 한 쪽에서 그림 말고 칸에 든 것(제목 · 범례 · 설명 · 펼친 표)을 뺀 나머지를 base와 most 사이로.
+  // 최소 높이가 없으면(좁거나 낮은 화면, 쪽 넘김을 켜지 않은 페이지) 본래 높이 base다.
+  // 칸의 '지금 높이'가 아니라 CSS의 최소 높이로 셈하는 까닭: 지금 높이는 이 그림의 높이를 따라가므로, 그것으로 셈하면
+  // 한 번 커진 그림이 창을 줄여도 줄어들지 않는다.
+  function pageFill(plot, base, most) {
+    const cell = plot.closest(".stage__chart");
+    const figure = plot.closest("figure");
+    const style = cell ? global.getComputedStyle(cell) : null;
+    const page = style ? parseFloat(style.minHeight) : NaN;
+    if (!figure || !(page > 0)) return base;
+    const others = figure.offsetHeight - plot.offsetHeight;
+    const room = page - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - others;
+    return clamp(Math.floor(room), base, Math.max(base, most));
+  }
+  // 그 높이는 그림의 폭이 그대로여도 달라진다(observeWidth에는 걸리지 않는다): 창의 높이가 바뀔 때, 칸 안의 "표로 보기"를
+  // 펼치거나 닫을 때, 글꼴이 늦게 도착해 캡션의 줄 수가 바뀔 때. 그때마다 다시 그리게 한다.
+  // 누르는 순간(click)에도 예약하는 까닭: toggle은 표가 이미 한 번 그려진 뒤에 온다. 그 한 장면 동안 칸이 한 쪽보다
+  // 길어져 스크롤 스냅이 화면을 칸의 끝으로 밀어 버린다. click에서 예약하면 표와 그림이 같은 장면에 바뀐다.
+  function onPageFill(plot, redraw) {
+    const cell = plot.closest(".stage__chart");
+    if (!cell) return;
+    let queued = 0;
+    const ask = () => { if (!queued) queued = global.requestAnimationFrame(() => { queued = 0; redraw(); }); };
+    cell.querySelectorAll("details").forEach((fold) => {
+      fold.addEventListener("toggle", ask);
+      const summary = fold.querySelector("summary");
+      if (summary) summary.addEventListener("click", ask);
+    });
+    global.addEventListener("resize", ask);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(ask);
   }
 
   // ── 색 ────────────────────────────────────────────────
@@ -464,8 +498,28 @@
     });
     const under = (list) => global.innerHeight - list.reduce((most, dock) => Math.max(most, dock.rect.height), 0);
     const stuck = docks.filter((dock) => dock.stuck);
+    // 쪽 넘김 화면의 계기반은 무대의 두 쪽 내내 붙어 있고, 한 쪽보다 길면 제 안에서 굴러간다(styles.css "6-1. 쪽 넘김").
+    // 계기반 안의 것은 무대의 어느 쪽에서든 곁에 있으므로 페이지를 굴릴 자리 셈에서 빼고, 계기반 안에서만 보이게 굴린다.
+    const rail = stage ? stage.querySelector(":scope > .stage__rail") : null;
+    const railSticks = Boolean(rail) && global.getComputedStyle(rail).position === "sticky";
+    const inRail = railSticks ? free.filter((node) => rail.contains(node)) : [];
+    if (inRail.length) {
+      const port = rail.getBoundingClientRect();
+      const box = span(inRail);
+      const low = port.bottom - railFadePx;
+      const shift = box.top < port.top + revealPadPx ? box.top - port.top - revealPadPx
+        : box.bottom > low ? Math.min(box.bottom - low, box.top - port.top - revealPadPx) : 0;
+      if (shift) rail.scrollTo({ top: rail.scrollTop + shift, behavior });
+      // 계기반만 가리킨다면 장면이 있는 1쪽으로 간다. 조절의 결과가 가장 먼저 드러나는 곳이 장면이다.
+      // 이미 무대의 한 쪽에 있어 계기반이 보이면 그대로 둔다.
+      if (inRail.length === free.length) {
+        if (port.top >= top - 1 && port.bottom <= global.innerHeight + 1) return;
+        global.scrollTo({ top: global.scrollY + stage.getBoundingClientRect().top - top, behavior });
+        return;
+      }
+    }
     // 붙어 있는 띠 안의 것(띠의 조절)은 띠와 함께 이미 보인다.
-    const loose = free.filter((node) => !stuck.some((dock) => dock.node.contains(node)));
+    const loose = free.filter((node) => !inRail.includes(node) && !stuck.some((dock) => dock.node.contains(node)));
     if (!loose.length) return;
     // 보이는 구간은 top(머리띠와 붙박이 장면의 아래)부터 bottom(화면 아래, 또는 아래에 붙은 띠의 위)까지다.
     // 얼마나 굴릴지를 돌려준다. 이미 다 보이면 0.
@@ -483,7 +537,9 @@
     // 지금은 제자리에 있어도, 굴린 뒤에 화면 아래로 밀려나 붙게 될 띠라면 그 높이까지 비워 두고 다시 셈한다.
     const later = docks.filter((dock) => dock.stuck || (dock.floats && dock.rect.bottom - delta > global.innerHeight - 1));
     if (later.length > stuck.length) delta = plan(under(later));
-    if (delta) global.scrollBy({ top: delta, behavior });
+    // scrollBy가 아니라 scrollTo인 까닭: scrollBy는 '방향이 있는 굴림'이라, 쪽 넘김(scroll-snap-stop: always)을 켠 화면에서는
+    // 가는 길의 첫 쪽에 걸려 멈춘다(05). scrollTo는 닿을 자리만 말하므로 그 자리에서 가장 가까운 쪽에 붙는다.
+    if (delta) global.scrollTo({ top: global.scrollY + delta, behavior });
   }
 
   // 해보기 단추 하나를 묶는다. 순서가 약속이다: 상태를 바꾸고 → 달라진 곳을 짚고 → 안 보이면 굴린다.
@@ -598,6 +654,7 @@
     const validRate = (value) => Number.isFinite(value) && value > 0;
     let time = from;
     let rate = validRate(options.rate) ? options.rate : 1;
+    let held = 0;   // 반복 재생이 끝에 머문 시간(초)
     const listeners = [];
     const emit = () => listeners.forEach((fn) => fn(api));
     const update = (next) => { time = clamp(next, from, to); if (options.onUpdate) options.onUpdate(time); };
@@ -605,7 +662,12 @@
     const ticker = loop((dt) => {
       let next = time + (dt * rate * span) / options.duration;
       if (next >= to) {
-        if (options.loop) next = from + ((next - from) % span);
+        if (options.loop && options.loopHold > 0) {
+          // 끝에서 잠깐 머문 뒤에 처음으로 돌아간다. 곧바로 돌아가면 마지막 장면(결과)을 볼 틈이 없다.
+          held += dt;
+          if (held < options.loopHold) { update(to); emit(); return; }
+          next = from;
+        } else if (options.loop) next = from + ((next - from) % span);
         else {
           update(to);
           ticker.stop();
@@ -614,6 +676,7 @@
           return;
         }
       }
+      held = 0;
       update(next);
       emit();
     });
@@ -624,7 +687,10 @@
       get playing() { return ticker.running; },
       get ended() { return !options.loop && time >= to; },
       get rate() { return rate; },
-      play() { if (time >= to) update(from); ticker.start(); emit(); },
+      get loop() { return Boolean(options.loop); },
+      // 반복을 켜고 끈다. 끝에 서 있을 때 켜면 '처음부터'가 '재생'으로 바뀐다(끝이 없어졌으므로).
+      setLoop(next) { options.loop = Boolean(next); emit(); },
+      play() { if (time >= to) update(from); held = 0; ticker.start(); emit(); },
       pause() { if (!ticker.running) return; ticker.stop(); emit(); },
       toggle() { if (ticker.running) api.pause(); else api.play(); },
       seek(next) { if (!Number.isFinite(next)) return; update(next); emit(); },
@@ -646,6 +712,7 @@
     const scrub = root.querySelector("[data-scrub]");
     const timeEl = root.querySelector("[data-time]");
     const rateEl = root.querySelector("[data-rate]");
+    const loopEl = root.querySelector("[data-loop]");
     const format = o.format || String;
     // 간격은 range()로 바꿀 수 있다(길이가 달라지는 재생).
     let step = o.step || (play.to - play.from) / transportSteps;
@@ -676,12 +743,15 @@
       });
     }
     if (rateEl) bindSegmented(rateEl, { onChange: (value) => play.setRate(Number(value)) });
+    // 반복 단추(있는 재생 막대에만): 눌린 채면 끝에 닿았을 때 처음부터 다시 흐른다.
+    if (loopEl) loopEl.addEventListener("click", () => play.setLoop(!play.loop));
 
     const paint = () => {
       const state = play.playing ? "playing" : play.ended ? "ended" : "paused";
       root.dataset.state = state;
       // 단추의 글자가 곧 누르면 일어날 일이다. 상태를 색이나 그림만으로 알리지 않는다.
       if (word) word.textContent = state === "playing" ? "일시정지" : state === "ended" ? "처음부터" : "재생";
+      if (loopEl) loopEl.setAttribute("aria-pressed", String(Boolean(play.loop)));
       const text = format(play.time);
       if (timeEl) timeEl.textContent = text;
       if (scrub) {
@@ -1273,7 +1343,7 @@
     clamp, lerp, create, el, josa,
     formatDuration, formatHour, formatClock, formatPercent, formatDelta, wrapHour,
     prefersReducedMotion,
-    bindSlider, bindSegmented, bindSwitch, bindTry, pressed, sameState, observeWidth,
+    bindSlider, bindSegmented, bindSwitch, bindTry, pressed, sameState, observeWidth, pageFill, onPageFill,
     token, mixColors, flash, point, ghost, showDelta,
     loop, playback, bindTransport,
     canvas, overlay,

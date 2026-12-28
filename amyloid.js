@@ -5,7 +5,7 @@
 
   const WWS = window.WWS;
   // 공용 파일이 옛 캐시로 떴으면 여기서 멈춘다(모든 페이지 스크립트의 첫머리가 같다).
-  if (!WWS || !(WWS.version >= 2)) {
+  if (!WWS || !(WWS.version >= 4)) {
     console.error("공용 스크립트(shared.js)가 옛 버전입니다. 강제 새로고침(Cmd+Shift+R 또는 Ctrl+Shift+R)을 해 주세요.");
     return;
   }
@@ -124,6 +124,9 @@
     single: { seconds: 14, nightSlowdown: 3, unit: 0.25 },
     week: { seconds: 20, nightSlowdown: 2, unit: 1 },
   };
+  // 재생은 기본으로 되풀이한다. 한 번 보고 멈추면 조절을 바꿀 때마다 재생을 다시 눌러야 하는데, 이 장면은
+  // 틀어 둔 채로 수면시간을 바꿔 가며 색이 달라지는 것을 보는 것이 본래 쓰임이다. 재생 막대의 '반복' 단추로 끈다.
+  const loopPlay = { byDefault: true, holdSeconds: 0.9 };   // holdSeconds: 끝(아침)에 머물렀다가 처음으로 돌아가는 시간
   const scrubBigSteps = 4;   // Shift+방향키 · PageUp/Down이 옮기는 칸 수
   const ghostHoldMs = 6000;  // 직전 곡선과 변화폭이 남아 있는 시간
 
@@ -141,7 +144,7 @@
     top: 18, gap: 22, axis: 24,
     stageRow: 13,
     below: { amyloid: 124, amyloidWeek: 84, plaque: 132 },
-    low: { rate: 168, nightly: 132, wideFrom: 700, wideGain: 40 },   // 아래 그림: 폭이 wideFrom 이상이면 wideGain만큼 더 높게
+    low: { rate: 168, nightly: 132, wideFrom: 700, wideGain: 40, fillMax: 400 },   // 아래 그림: 폭이 wideFrom 이상이면 wideGain만큼 더 높게
     weekAmyloidShare: 0.36,
     margin: { left: 38, right: 16, rightLabeled: 46 },
     curveSamples: 56,
@@ -919,6 +922,8 @@
   // ── 재생 ────────────────────────────────────────────────
   const tapeOptions = {
     from: 0, to: 1, duration: playTempo.single.seconds,
+    // 움직임 줄이기에서는 끝없이 도는 재생을 기본으로 켜지 않는다(단추로 켤 수는 있다).
+    loop: loopPlay.byDefault && !WWS.prefersReducedMotion(), loopHold: loopPlay.holdSeconds,
     onUpdate(at) {
       // 손으로 옮긴 시각은 꺾은선을 왕복시키지 않고 그대로 쓴다. 왕복하면 07:00이 06:59:59.99…가 되어
       // 기상 시각의 단계가 '각성'이 아니라 마지막 수면 단계로 읽힌다.
@@ -953,6 +958,8 @@
     get playing() { return tape.playing; },
     get ended() { return tape.ended; },
     get rate() { return tape.rate; },
+    get loop() { return tape.loop; },
+    setLoop(on) { tape.setLoop(on); },
     play,
     pause() { tape.pause(); },
     toggle() { if (tape.playing) tape.pause(); else play(); },
@@ -1232,9 +1239,12 @@
     // 아래 그림: 폭이 넉넉하면 조금 더 높게 그린다(넓적하게 눌린 그림은 두 선의 간격이 읽히지 않는다).
     makeTimeline(chartLow, (node) => {
       const gain = node.clientWidth >= plotSize.low.wideFrom ? plotSize.low.wideGain : 0;
+      // 쪽 넘김 화면에서는 이 그림이 한 쪽을 채운다(fillMax까지). 틀의 위 여백과 축은 그림 높이에 들지 않으므로 빼고 셈한다
+      const edge = plotSize.top + plotSize.axis;
+      const fill = (base) => WWS.pageFill(node, base + edge, plotSize.low.fillMax + edge) - edge;
       return state.days === 1
-        ? { parts: [{ kind: "rate", height: plotSize.low.rate + gain }], labeled: true }
-        : { parts: [{ kind: "nightly", height: plotSize.low.nightly + gain }], labeled: false };
+        ? { parts: [{ kind: "rate", height: fill(plotSize.low.rate + gain) }], labeled: true }
+        : { parts: [{ kind: "nightly", height: fill(plotSize.low.nightly + gain) }], labeled: false };
     }),
   ];
   const drawTimelines = () => timelines.forEach((timeline) => timeline.draw());
@@ -1651,6 +1661,7 @@
   parked = true;
   renderState();
   [axisBelow, chartLow].forEach((node, at) => observeWidth(node, () => timelines[at + 1].draw()));
+  WWS.onPageFill(chartLow, () => timelines[2].draw());
   observeWidth(mapEl, renderMap);
   // 장면 안의 시간축은 폭뿐 아니라 높이도 장면을 따라 바뀐다.
   if ("ResizeObserver" in window) new ResizeObserver(() => timelines[0].draw()).observe(axisIn);

@@ -7,7 +7,7 @@
   if (!host) return;
   // 공용 파일이 옛 캐시로 떴을 때의 실패는 모든 페이지 스크립트가 같은 방식으로 알린다.
   // (모든 페이지 스크립트의 첫머리가 같다: 필요한 약속 번호보다 낮으면 이유를 남기고 멈춘다)
-  if (!window.WWS || !(window.WWS.version >= 2)) {
+  if (!window.WWS || !(window.WWS.version >= 4)) {
     console.error("공용 스크립트(shared.js)가 옛 버전입니다. 강제 새로고침(Cmd+Shift+R 또는 Ctrl+Shift+R)을 해 주세요.");
     return;
   }

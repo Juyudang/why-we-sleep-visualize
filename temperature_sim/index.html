@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="ko">
+<!-- data-scroll="pages": 넓은 가로 화면에서 한 화면씩 붙는다(styles.css의 "6-1. 쪽 넘김") -->
+<html lang="ko" data-scroll="pages">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,14 +11,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+KR:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="../styles.css?v=2">
+  <link rel="stylesheet" href="../styles.css?v=4">
 </head>
 <body class="page">
   <a class="skip-link" href="#stage">본문으로 건너뛰기</a>
   <header data-site-header></header>
 
   <main class="scene-page tp" id="tp-root">
-    <section class="stage" id="stage" aria-label="밤에는 선선하게 시뮬레이션">
+    <section class="stage stage--paged" id="stage" aria-label="밤에는 선선하게 시뮬레이션">
       <header class="masthead">
         <div class="masthead__name">
           <p class="masthead__meta"><span class="num" data-viz-number>06</span><span class="masthead__chapter" data-viz-chapter>2장 · 카페인, 시차증, 멜라토닌</span></p>
@@ -51,13 +52,6 @@
                 <path id="tp-lie-arm" d="M378 246C382 236 396 232 408 238C430 250 452 262 472 268C490 262 512 246 532 234C542 228 556 223 572 222C582 222 590 226 590 232C590 238 578 241 566 242C554 244 544 246 538 250C520 262 498 280 478 288C464 293 448 290 436 284C414 274 392 264 380 258C374 254 374 250 378 246Z"/>
                 <clipPath id="tp-clip-lie"><use href="#tp-lie-head"/><use href="#tp-lie-body"/><use href="#tp-lie-foot2"/></clipPath>
                 <clipPath id="tp-clip-lie-arm"><use href="#tp-lie-arm"/></clipPath>
-
-                <!-- 앉은 사람(눕기 전): 정면. 손은 무릎에, 발은 바닥에 -->
-                <circle id="tp-sit-head" cx="540" cy="84" r="30"/>
-                <path id="tp-sit-body" d="M529 108L529 121C514 127 499 130 488 138C482 146 484 160 488 176L494 236C492 256 488 276 486 290C485 300 487 308 490 314C493 332 497 352 501 372C494 380 492 392 496 398a3.2 3.2 0 0 0 6 1a3.2 3.2 0 0 0 6 0.6a3.4 3.4 0 0 0 6.4 0.2a3.6 3.6 0 0 0 6.8 -0.4a4.6 4.6 0 0 0 8.8 -1.4C532 390 530 380 524 372C527 352 531 330 535 312C537 306 539 302 540 300C541 302 543 306 545 312C549 330 553 352 556 372C550 380 548 390 550 398a4.6 4.6 0 0 0 8.8 1.4a3.6 3.6 0 0 0 6.8 0.4a3.4 3.4 0 0 0 6.4 -0.2a3.2 3.2 0 0 0 6 -0.6a3.2 3.2 0 0 0 6 -1C588 392 586 380 579 372C583 352 587 332 590 314C593 308 595 300 594 290C592 276 588 256 586 236L592 176C596 160 598 146 592 138C581 130 566 127 551 121L551 108Z"/>
-                <path id="tp-sit-arm" d="M500 132C486 132 476 142 474 158C470 184 466 206 468 226C470 244 478 258 486 270C489 280 492 290 497 297a3.4 3.4 0 0 0 6.5 -0.6a3.4 3.4 0 0 0 6.5 -0.9a3.4 3.4 0 0 0 6.5 -1.2a3.4 3.4 0 0 0 6.2 -2C527 288 528 281 523 275C514 262 498 246 492 228C490 206 494 180 498 160C500 150 502 140 500 132Z"/>
-                <clipPath id="tp-clip-sit"><use href="#tp-sit-head"/><use href="#tp-sit-body"/></clipPath>
-                <clipPath id="tp-clip-sit-arm"><use href="#tp-sit-arm"/></clipPath>
 
                 <!-- 누운 사람의 팔: 손발을 넣으면 이불 아래에, 내놓으면 이불 위에 같은 그림을 놓는다 -->
                 <g id="tp-lie-arm-g">
@@ -170,8 +164,10 @@
                 <path class="tp-p-pillow" d="M256 302C246 284 256 266 282 265L356 267C380 269 390 288 380 302Z"/>
               </g>
 
-              <!-- 누운 사람: 몸 → (이불 속 팔) → 이불 → (이불 위 팔) 순으로 겹친다 -->
-              <g id="tp-lie" class="tp-person tp-person--lie">
+              <!-- 사람은 밤 내내 누워 있다. 취침(23시) 전에는 이불 위에 눈을 뜨고 누워 있고, 23시에 이불을 덮는다.
+                   취침 뒤에는 몸 → (이불 속 팔) → 이불 → (이불 위 팔) 순으로 겹친다.
+                   취침 전에는 temperature.js가 이불 묶음(#tp-duvet)을 몸 앞으로 옮겨 심어, 몸이 이불 위에 놓인다 -->
+              <g id="tp-lie">
                 <g class="tp-glow" filter="url(#tp-blur-xl)">
                   <ellipse data-part="head" cx="318" cy="260" rx="34" ry="30"/>
                   <ellipse data-part="torso" cx="440" cy="258" rx="80" ry="34"/>
@@ -203,74 +199,27 @@
                   <circle class="tp-eye tp-eye--open" cx="322" cy="241" r="2.7"/>
                 </g>
               </g>
-              <use id="tp-arm-under" class="tp-person tp-person--lie" href="#tp-lie-arm-g"/>
+              <use id="tp-arm-under" href="#tp-lie-arm-g"/>
               <g id="tp-duvet" class="tp-duvet">
                 <path class="tp-duvet__body" id="tp-duvet-body" fill="url(#tp-g-duvet)" d=""/>
                 <path class="tp-duvet__cuff" id="tp-duvet-cuff" d=""/>
                 <path class="tp-l-duvet" id="tp-duvet-stitch" d=""/>
                 <path class="tp-duvet__edge" id="tp-duvet-edge" d=""/>
               </g>
-              <use id="tp-arm-over" class="tp-person tp-person--lie" href="#tp-lie-arm-g"/>
-
-              <!-- 앉은 사람(눕기 전): 침대 가장자리에 걸터앉아 있어 이불보다 앞에 온다 -->
-              <g id="tp-sit" class="tp-person tp-person--sit">
-                <g class="tp-glow" filter="url(#tp-blur-xl)"><ellipse data-part="head" cx="540" cy="84" rx="30" ry="30"/><ellipse data-part="torso" cx="540" cy="200" rx="56" ry="80"/><ellipse data-part="shin" cx="540" cy="350" rx="50" ry="40"/></g>
-                <g class="tp-rim"><use href="#tp-sit-head"/><use href="#tp-sit-body"/></g>
-                <g clip-path="url(#tp-clip-sit)">
-                  <rect data-part="torso" x="460" y="40" width="160" height="380"/>
-                  <g filter="url(#tp-blur)">
-                    <ellipse data-part="hip" cx="540" cy="276" rx="60" ry="26"/>
-                    <ellipse data-part="torso" cx="540" cy="190" rx="56" ry="66"/>
-                    <ellipse data-part="thigh" cx="512" cy="300" rx="26" ry="16"/>
-                    <ellipse data-part="thigh" cx="568" cy="300" rx="26" ry="16"/>
-                    <ellipse data-part="shin" cx="512" cy="342" rx="22" ry="32"/>
-                    <ellipse data-part="shin" cx="568" cy="342" rx="22" ry="32"/>
-                    <ellipse data-part="neck" cx="540" cy="118" rx="18" ry="14"/>
-                    <ellipse data-part="head" cx="540" cy="82" rx="36" ry="34"/>
-                    <ellipse data-part="core" cx="540" cy="188" rx="20" ry="40"/>
-                  </g>
-                  <g filter="url(#tp-blur-s)">
-                    <ellipse data-part="foot" cx="512" cy="392" rx="22" ry="15"/>
-                    <ellipse data-part="foot" cx="568" cy="392" rx="22" ry="15"/>
-                  </g>
-                  <path class="tp-p-hair" d="M508 84C506 60 520 50 540 50C560 50 574 60 572 84C566 72 556 66 540 66C524 66 514 72 508 84Z"/>
-                  <rect class="tp-cloth" data-cloth="sit-top" x="460" y="121" width="160" height="150"/>
-                  <rect class="tp-cloth" data-cloth="sit-bottom" x="460" y="262" width="160" height="36"/>
-                </g>
-                <path class="tp-l-contour" d="M540 300C539 304 536 310 534 318M540 300C541 304 544 310 546 318M501 372C508 376 517 376 524 372M556 372C563 376 572 376 579 372M502 399V394M508 399.6V394M514.4 399.8V394M521.2 399.4V393M558.8 399.4V393M565.6 399.8V394M572 399.6V394M578 399V394M529 122C534 127 546 127 551 122"/>
-                <g class="tp-face"><circle cx="529" cy="86" r="2.7"/><circle cx="551" cy="86" r="2.7"/></g>
-                <g id="tp-sit-arm-l">
-                  <use class="tp-rim" href="#tp-sit-arm"/>
-                  <g clip-path="url(#tp-clip-sit-arm)">
-                    <rect data-part="arm" x="460" y="126" width="70" height="176"/>
-                    <g filter="url(#tp-blur-s)">
-                      <ellipse data-part="arm" cx="484" cy="176" rx="20" ry="46"/>
-                      <ellipse data-part="forearm" cx="484" cy="250" rx="20" ry="32" transform="rotate(-22 484 250)"/>
-                      <ellipse data-part="hand" cx="510" cy="288" rx="15" ry="13"/>
-                    </g>
-                    <rect class="tp-cloth" data-cloth="sit-sleeve" x="460" y="126" width="70" height="62"/>
-                  </g>
-                  <path class="tp-l-contour" d="M503.5 296L501.5 287M510 295L508.5 285.5M516.5 294L515.5 285"/>
-                </g>
-                <use href="#tp-sit-arm-l" transform="translate(1080 0) scale(-1 1)"/>
-              </g>
+              <use id="tp-arm-over" href="#tp-lie-arm-g"/>
 
               <!-- 손발에서 빠져나가는 열: 빠져나가는 만큼만 오른다 -->
               <g id="tp-plumes" class="tp-plumes">
-                <g data-plume="hand" data-pose="lie"><g transform="translate(566 216)"><use href="#tp-wisp"/></g></g>
-                <g data-plume="foot" data-pose="lie"><g transform="translate(790 214)"><use href="#tp-wisp"/></g></g>
-                <g data-plume="hand" data-pose="sit"><g transform="translate(462 262)"><use href="#tp-wisp"/></g><g transform="translate(618 262)"><use href="#tp-wisp"/></g></g>
-                <g data-plume="foot" data-pose="sit"><g transform="translate(474 380)"><use href="#tp-wisp"/></g><g transform="translate(606 380)"><use href="#tp-wisp"/></g></g>
+                <g data-plume="hand"><g transform="translate(566 216)"><use href="#tp-wisp"/></g></g>
+                <g data-plume="foot"><g transform="translate(790 214)"><use href="#tp-wisp"/></g></g>
               </g>
               <!-- 씻은 뒤의 김, 더울 때의 땀, 시릴 때의 떨림, 잠든 표시 -->
-              <g id="tp-steam" class="tp-steam"><use href="#tp-wisp" data-pose="sit" x="540" y="46"/><use href="#tp-wisp" data-pose="lie" x="318" y="216"/></g>
+              <g id="tp-steam" class="tp-steam"><use href="#tp-wisp" x="318" y="216"/></g>
               <g id="tp-sweat" class="tp-sweat">
-                <g data-pose="lie"><path d="M300 226c-3 5-3 8 0 9 3-1 3-4 0-9z"/><path d="M366 226c-3 5-3 8 0 9 3-1 3-4 0-9z"/><path d="M404 208c-3 5-3 8 0 9 3-1 3-4 0-9z"/></g>
-                <g data-pose="sit"><path d="M500 62c-3 5-3 8 0 9 3-1 3-4 0-9z"/><path d="M582 70c-3 5-3 8 0 9 3-1 3-4 0-9z"/><path d="M590 132c-3 5-3 8 0 9 3-1 3-4 0-9z"/></g>
+                <path d="M300 226c-3 5-3 8 0 9 3-1 3-4 0-9z"/><path d="M366 226c-3 5-3 8 0 9 3-1 3-4 0-9z"/><path d="M404 208c-3 5-3 8 0 9 3-1 3-4 0-9z"/>
               </g>
               <g id="tp-chill" class="tp-chill">
-                <g data-pose="lie"><path d="M802 232l8-5M806 246l10-2M804 260l9 2M584 224l7-6M588 236l9-2"/></g>
-                <g data-pose="sit"><path d="M452 284l-8-3M452 294l-9 2M628 284l8-3M628 294l9 2M482 396l-9 0M598 396l9 0"/></g>
+                <path d="M802 232l8-5M806 246l10-2M804 260l9 2M584 224l7-6M588 236l9-2"/>
               </g>
               <g id="tp-zz" class="tp-zz"><path d="M286 206h12l-12 13h12"/><path d="M306 184h9l-9 10h9"/></g>
 
@@ -496,7 +445,7 @@
       <ol class="tries__list">
         <li class="try">
           <h3 class="try__title">문턱을 넘는 순간 잠듭니다</h3>
-          <p class="try__text">23시에 눕습니다. 손발이 밝아지면서 심부 온도가 내려가고, 잠드는 문턱을 넘는 23시 44분에 잠듭니다. 눕고 44분 뒤입니다. 새벽 4시까지 심부 온도는 1도 넘게 떨어집니다.</p>
+          <p class="try__text">23시에 이불을 덮고 잠자리에 듭니다. 손발이 밝아지면서 심부 온도가 내려가고, 잠드는 문턱을 넘는 23시 44분에 잠듭니다. 잠자리에 들고 44분 뒤입니다. 새벽 4시까지 심부 온도는 1도 넘게 떨어집니다.</p>
           <button class="btn try__btn" type="button" data-try="base" aria-pressed="false"><span class="try__do">해보기</span><span>기본 밤을 처음부터 재생</span></button>
         </li>
         <li class="try">
@@ -519,10 +468,10 @@
         </li>
         <li class="try">
           <h3 class="try__title">따뜻한 물로 씻으면 몸은 식는다</h3>
-          <p class="try__text">앞뒤가 안 맞아 보이지만, 따뜻한 물은 피부 안쪽의 혈관을 열어 피를 표면으로 끌어올립니다. 그렇게 올라온 피가 열을 버리고 오면서 심부 온도가 오히려 <b>더 빨리</b> 떨어집니다. 다만 씻자마자 누우면 몸에 들어온 열이 아직 남아 있어, 한 시간쯤 여유를 두는 편이 낫습니다. 한 시간 전 목욕은 17분, 눕기 직전 목욕은 30분입니다.</p>
+          <p class="try__text">앞뒤가 안 맞아 보이지만, 따뜻한 물은 피부 안쪽의 혈관을 열어 피를 표면으로 끌어올립니다. 그렇게 올라온 피가 열을 버리고 오면서 심부 온도가 오히려 <b>더 빨리</b> 떨어집니다. 다만 씻자마자 잠자리에 들면 몸에 들어온 열이 아직 남아 있어, 한 시간쯤 여유를 두는 편이 낫습니다. 한 시간 전 목욕은 17분, 취침 직전 목욕은 30분입니다.</p>
           <div class="tp-try-acts">
             <button class="btn try__btn" type="button" data-try="bathEarly" aria-pressed="false"><span class="try__do">해보기</span><span>한 시간 전에 목욕</span></button>
-            <button class="btn try__btn" type="button" data-try="bathLate" aria-pressed="false"><span class="try__do">해보기</span><span>눕기 직전에 목욕</span></button>
+            <button class="btn try__btn" type="button" data-try="bathLate" aria-pressed="false"><span class="try__do">해보기</span><span>취침 직전에 목욕</span></button>
           </div>
         </li>
         <li class="try">
@@ -562,8 +511,8 @@
 
   <footer data-site-footer></footer>
 
-  <script src="../nav.js?v=2"></script>
-  <script src="../shared.js?v=2"></script>
-  <script src="../temperature.js?v=2"></script>
+  <script src="../nav.js?v=4"></script>
+  <script src="../shared.js?v=4"></script>
+  <script src="../temperature.js?v=4"></script>
 </body>
 </html>

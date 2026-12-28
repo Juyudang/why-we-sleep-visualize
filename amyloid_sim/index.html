@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="ko">
+<!-- data-scroll="pages": 넓은 가로 화면에서 한 화면씩 붙는다(styles.css의 "6-1. 쪽 넘김") -->
+<html lang="ko" data-scroll="pages">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="../styles.css?v=2">
+  <link rel="stylesheet" href="../styles.css?v=4">
 </head>
 <body class="page">
   <a class="skip-link" href="#stage">본문으로 건너뛰기</a>
@@ -18,7 +19,7 @@
 
   <main class="scene-page am" id="am-root" data-span="single">
 
-    <section class="stage" id="stage" aria-label="수면과 아밀로이드 시뮬레이터">
+    <section class="stage stage--paged" id="stage" aria-label="수면과 아밀로이드 시뮬레이터">
       <header class="masthead">
         <div class="masthead__name">
           <p class="masthead__meta"><span class="num" data-viz-number></span><span class="masthead__chapter" data-viz-chapter></span></p>
@@ -98,6 +99,8 @@
           <p class="visually-hidden" id="am-axis-help">좌우 방향키로 한 칸씩, Shift와 함께 누르면 네 칸씩 시각을 옮깁니다. 하룻밤에서는 한 칸이 15분, 7일에서는 1시간입니다. Home과 End는 양 끝입니다. 같은 값이 아래 “표로 보기”에도 있습니다.</p>
           <div class="transport" id="am-transport">
             <button class="transport__play" type="button" data-play><span class="transport__icon" aria-hidden="true"></span><span data-play-word>재생</span></button>
+            <!-- 눌린 채(기본)면 끝에 닿았을 때 처음부터 다시 흐른다. 끄면 한 번 재생하고 아침에서 멈춘다 -->
+            <button class="chip transport__loop" type="button" data-loop aria-pressed="true" title="반복 재생: 끝에 닿으면 처음부터 다시 흐릅니다"><svg class="transport__loop-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3 7V6a2 2 0 0 1 2-2h7M10 2l2 2-2 2M13 9v1a2 2 0 0 1-2 2H4M6 14l-2-2 2-2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>반복</button>
             <input class="transport__scrub" type="range" data-scrub aria-label="시각">
             <span class="transport__time" data-time aria-hidden="true"></span>
             <div class="seg" role="radiogroup" aria-label="재생 속도" data-rate>
@@ -292,8 +295,8 @@
   <footer data-site-footer></footer>
 
   <!-- 공용 파일 셋의 ?v= 는 호환이 깨지게 고칠 때 함께 올린다(옛 캐시가 새 HTML과 섞이지 않게). shared.js의 version과 같은 수다 -->
-  <script src="../nav.js?v=2"></script>
-  <script src="../shared.js?v=2"></script>
-  <script src="../amyloid.js?v=2"></script>
+  <script src="../nav.js?v=4"></script>
+  <script src="../shared.js?v=4"></script>
+  <script src="../amyloid.js?v=4"></script>
 </body>
 </html>

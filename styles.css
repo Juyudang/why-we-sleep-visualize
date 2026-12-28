@@ -63,7 +63,7 @@
   --glow-street: #bfe9dc;        /* 가로등 (푸르스름한 LED 가로등) */
   --glow-moon: #eef2fb;          /* 달 */
 
-  /* 1-5. 인쇄 — 벽에 붙이는 출력은 밝은 바탕이어야 한다(07) */
+  /* 1-5. 인쇄 — 벽에 붙이는 출력은 밝은 바탕이어야 한다(부록 · 열두 가지 비결) */
   --paper: #ffffff;
   --paper-ink: #151b2c;
   --paper-soft: #4a5268;
@@ -450,6 +450,54 @@ a.site-menu__link:hover { background: var(--ink-4); color: var(--text-1); }
   .strip { padding: 6px var(--gutter) 4px; }
 }
 
+/* ── 6-1. 쪽 넘김(스크롤 스냅) ────────────────────────────────────── */
+/* 가로로 넓고 세로도 넉넉한 화면에서 페이지를 '쪽' 단위로 넘긴다. 글이 많아 한 화면에 무엇이 들어와야 하는지가 흐려지기 때문이다.
+   켜는 법: <html data-scroll="pages">, 그리고 장면 하나짜리 페이지는 무대에 .stage--paged.
+     1쪽  제목부 + 장면 + 캡션·지름길 | 계기반      (정확히 한 화면. 장면이 남는 높이에 맞춰 크기를 바꾼다)
+     2쪽  두 번째 그림(.stage__chart) | 계기반      (그림이 남는 높이를 받아 한 쪽을 채운다: WWS.pageFill)
+     그다음  해보기(.tries) → 수치 고지(.notes) → 바닥
+   05는 막이 셋이고 조절 띠가 바닥에 붙어 있어 제 규칙을 따로 갖는다("05 쪽 넘김"). 여기의 html · 해보기 · 바닥 규칙은 함께 쓴다.
+   좁거나 낮은 화면은 건드리지 않는다. 거기서는 장면이 위에 붙어 따라오는 기존 배치가 같은 일을 한다.
+   한 쪽보다 긴 구역(펼친 "표로 보기", 긴 해보기)은 그 안에서 자유롭게 굴러간다. 브라우저가 그렇게 다룬다 */
+@media (min-width: 1180px) and (min-height: 680px) {
+  html[data-scroll="pages"] { scroll-snap-type: y mandatory; scroll-padding-top: var(--header-h); }
+  /* 쪽의 높이. 아주 큰 화면에서 장면과 그림이 끝없이 늘어나지 않게 상한을 둔다(그때는 다음 쪽의 머리가 아래에 걸친다) */
+  html[data-scroll="pages"] .scene-page { --page-h: min(calc(100svh - var(--header-h)), 60rem); --page-gap: var(--s-5); }
+  html[data-scroll="pages"] :is(.stage--paged, .stage--paged > .stage__chart, .scene-page > .tries, .scene-page > .notes) { scroll-snap-align: start; scroll-snap-stop: always; }
+  /* 마지막 쪽이 화면보다 짧으면 맨 아래에서 멈출 자리가 없다. 바닥의 끝을 자리로 삼아 맨 아래에 닿게 한다 */
+  html[data-scroll="pages"] .site-footer { scroll-snap-align: end; }
+
+  /* 1쪽: 보이지 않는 칸(::after) 하나가 제목부 · 장면 · 캡션 세 줄에 걸쳐 높이를 붙박는다. 무대에 min-height를 주면
+     "표로 보기"를 펼쳐 무대가 길어질 때 남는 높이가 사라져 1쪽이 줄어든다. −1px은 두 쪽의 자리 사이가 화면 높이보다
+     짧아야 그 사이에서 멈추지 않기 때문이다(같거나 길면 브라우저가 '긴 구역'으로 보고 아무 데서나 멈추게 둔다) */
+  html[data-scroll="pages"] .stage--paged { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  html[data-scroll="pages"] .stage--paged::after { content: ""; grid-column: 1; grid-row: 1 / 4; height: calc(var(--page-h) - var(--page-gap) - 1px); visibility: hidden; pointer-events: none; }
+  /* 장면: 칸의 남는 높이와 폭 안에 비율을 지키며 가장 크게 들어간다. 남는 높이를 CSS가 알 길은 컨테이너 단위뿐이다
+     (제목부와 캡션의 높이는 줄바꿈에 따라 달라져 --scene-reserve처럼 미리 적어 둘 수 없다) */
+  html[data-scroll="pages"] .stage--paged > .stage__view { align-self: stretch; display: flex; flex-direction: column; }
+  html[data-scroll="pages"] .stage--paged .scene { flex: 1 1 0; min-height: var(--scene-min-h, 280px); align-items: center; container-type: size; }
+  html[data-scroll="pages"] .stage--paged .scene__frame { width: min(100cqw, calc(100cqh * var(--scene-ratio, 2 / 1))); }
+  /* 2쪽: 그림이 한 쪽을 쓴다. 위 여백은 붙었을 때 머리띠와 그림 제목 사이다 */
+  html[data-scroll="pages"] .stage--paged > .stage__chart { min-height: var(--page-h); padding-top: var(--page-gap); }
+  /* 계기반은 두 쪽 내내 같은 자리에 붙어 있다. 조절하는 동안 장면(1쪽)도 그림(2쪽)도 곁에 있어야 한다.
+     한 쪽보다 길면 제 안에서 굴러간다. 아래 끝의 옅은 그림자가 '더 있다'는 표시다(끝까지 내리면 내용 뒤로 물러난다) */
+  html[data-scroll="pages"] .stage--paged:not(.stage--solo) > .stage__rail {
+    position: sticky; top: calc(var(--header-h) + 18px); align-self: start;
+    max-height: calc(var(--page-h) - 18px - var(--s-3)); overflow-y: auto; overscroll-behavior-y: auto;
+    scrollbar-width: thin; scrollbar-color: var(--line-3) transparent;
+    /* 세로로 굴리는 상자는 가로로 넘친 것(오른쪽 끝의 초점 테두리)도 자른다. 그만큼 안으로 들이고 밖으로 내민다 */
+    padding-right: 8px; margin-right: -8px;
+  }
+  html[data-scroll="pages"] .stage--paged:not(.stage--solo) > .stage__rail::after {
+    content: ""; position: sticky; bottom: 0; height: 22px; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--ink-1));
+  }
+  /* 몰입형(02): 계기반이 장면 아래에 눕는다. 1쪽 = 제목부 + 장면 + 계기반 + 캡션. 그림은 제 높이대로 두고 해보기가 뒤따른다 */
+  html[data-scroll="pages"] .stage--paged.stage--solo { grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+  html[data-scroll="pages"] .stage--paged.stage--solo::after { grid-row: 1 / 5; }
+  html[data-scroll="pages"] .stage--paged.stage--solo > .stage__chart { min-height: 0; }
+}
+
 /* ── 7. 조절 요소 ─────────────────────────────────────────────────── */
 .btn {
   display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--hit); padding: 0 14px;
@@ -583,6 +631,10 @@ a.site-menu__link:hover { background: var(--ink-4); color: var(--text-1); }
 .transport__icon { width: 10px; height: 12px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .transport[data-state="playing"] .transport__icon { clip-path: polygon(0 0, 35% 0, 35% 100%, 0 100%, 0 0, 65% 0, 100% 0, 100% 100%, 65% 100%, 65% 0); }
 .transport[data-state="ended"] .transport__icon { clip-path: polygon(0 0, 22% 0, 22% 42%, 100% 0, 100% 100%, 22% 58%, 22% 100%, 0 100%); }
+/* 반복 단추: 지름길 단추(.chip)의 생김새를 그대로 쓴다. 눌린 채 = 반복 켜짐 */
+.transport__loop { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; }
+.transport__loop-icon { flex: none; }
+.transport__loop[aria-pressed="false"] .transport__loop-icon { opacity: 0.6; }
 .transport__scrub { flex: 1 1 160px; min-width: 120px; }
 .transport__time { flex: none; min-width: 3.6em; font-size: var(--t-body); font-weight: 500; color: var(--text-1); text-align: right; white-space: nowrap; }
 /* 그래프 밑에 놓일 때: 그래프의 초점 고리와 닿지 않게 띄운다.
@@ -817,7 +869,7 @@ a.site-menu__link:hover { background: var(--ink-4); color: var(--text-1); }
 .pager__home { align-self: center; display: inline-flex; align-items: center; min-height: var(--hit); padding: 0 14px; border: 1px solid var(--line-3); border-radius: var(--radius); font-size: var(--t-small); color: var(--text-2); text-decoration: none; }
 .pager__home:hover { border-color: var(--moon); color: var(--text-1); }
 
-/* 읽는 페이지(07): 무대 없이 제목부 + 본문. 본문은 해보기와 같은 격자(왼쪽 표제 | 글)에 앉는다 */
+/* 읽는 페이지(부록 · 열두 가지 비결): 무대 없이 제목부 + 본문. 본문은 해보기와 같은 격자(왼쪽 표제 | 글)에 앉는다 */
 .reading { display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: var(--s-7); padding-top: var(--s-5); border-top: 1px solid var(--line-2); }
 .reading > .section-title { align-self: start; position: sticky; top: calc(var(--header-h) + var(--s-4)); }
 .reading__body { min-width: 0; }
@@ -974,7 +1026,7 @@ a.site-menu__link:hover { background: var(--ink-4); color: var(--text-1); }
 /* 이불(06): 속의 몸이 비쳐 보인다 */
 .art-duvet { fill: color-mix(in oklab, var(--moon) 32%, transparent); }
 .art-duvet-top { fill: none; stroke: color-mix(in oklab, var(--moon) 62%, transparent); stroke-width: 1; stroke-linecap: round; }
-/* 종이 한 장(07)과 그 위의 줄 */
+/* 종이 한 장(부록 · 열두 가지 비결)과 그 위의 줄 */
 .art-paper { fill: color-mix(in oklab, var(--ink-4) 55%, var(--line-2)); }
 .art-row { fill: none; stroke: var(--text-3); stroke-width: 1; }
 .art-row--first { stroke: var(--moon); stroke-width: 1.5; }
@@ -1373,6 +1425,10 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
 /* 틀의 비율을 붙박지 않는다. 폭은 칸을 다 쓰고, 높이만 "남는 높이"에 맞춘다(곡선은 그 픽셀 크기로 다시 그린다) */
 .sp .scene__frame { aspect-ratio: auto; width: 100%; height: clamp(var(--scene-min-h), var(--scene-max-h), var(--sp-frame-max)); }
 .sp .scene { display: block; }
+/* 쪽 넘김: 1쪽의 남는 높이를 그대로 쓴다(뼈대는 비율을 지키는 그림을 가정한다. 이 그림은 비율이 없다) */
+@media (min-width: 1180px) and (min-height: 680px) {
+  html[data-scroll="pages"] .sp .stage--paged .scene__frame { width: 100%; height: min(100cqh, var(--sp-frame-max)); }
+}
 .sp-plot { position: absolute; inset: 0; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .sp-plot[data-mode="nap"] { cursor: col-resize; }
 .sp-plot > svg { position: absolute; inset: 0; }
@@ -1461,7 +1517,8 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
 .sp .stage__actions { row-gap: 0; padding-top: 6px; }
 .sp .stage__actions > * { flex: 0 0 100%; min-width: 0; }
 .sp-time { display: flex; align-items: flex-start; gap: var(--s-2) var(--s-5); flex-wrap: wrap; }
-.sp-transport { flex: 1 1 420px; align-items: flex-start; flex-wrap: nowrap; min-width: 0; }
+/* 바탕 폭 380px: 창 길이 묶음(네 칸)과 한 줄에 서는 가장 좁은 무대(720px)에서도 줄이 넘어가지 않는 값 */
+.sp-transport { flex: 1 1 380px; align-items: flex-start; flex-wrap: nowrap; min-width: 0; }
 .sp-transport .transport__time { min-width: 7.2em; line-height: var(--hit); font-size: var(--t-small); }
 /* 문지르기 막대 뒤에 전체 기간의 눈금자를 깐다: 지금 보이는 창, 잠든 구간, 날짜 */
 .sp-ruler { position: relative; flex: 1 1 200px; min-width: 120px; height: 52px; }
@@ -1570,6 +1627,33 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
   .sp-s, .sp-a-line, .sp-nap-pin__x { transition: none; }
 }
 
+/* ── 01 확대 · 축소: 그림 오른쪽 위의 − + 와, 그림 위에 잠깐 뜨는 창 길이 ── */
+/* 자리는 그림의 위 여백(판독이 앉는 줄)의 오른쪽 끝. 곡선도 잠든 띠의 글자도 여기까지 올라오지 않는다.
+   판독은 이 단추 앞에서 멈춘다(sleep_pressure.js의 paintNow) */
+.sp-zoom { position: absolute; top: 8px; right: 18px; z-index: 2; display: inline-flex; gap: 2px; padding: 2px; background: var(--ink-2); border: 1px solid var(--line-3); border-radius: var(--radius); }
+.sp-zoom__btn {
+  position: relative; display: grid; place-items: center; width: 32px; height: 28px; padding: 0; background: transparent; border: 0; border-radius: 2px;
+  font-family: var(--font-num); font-size: 1.0625rem; line-height: 1; color: var(--text-1);
+  transition: background 0.15s, color 0.15s;
+}
+/* 보이는 크기는 28px이지만 누르는 자리는 위아래로 넓혀 40px를 채운다(단계 선택의 칸과 같은 방법) */
+.sp-zoom__btn::before { content: ""; position: absolute; inset: -6px 0; }
+.sp-zoom__btn:hover { background: var(--ink-4); }
+/* 끝까지 당겼거나 밀었으면 더 갈 데가 없다 */
+.sp-zoom__btn[aria-disabled="true"] { color: var(--line-3); cursor: not-allowed; }
+.sp-zoom__btn[aria-disabled="true"]:hover { background: transparent; }
+/* 강제수면 안내(.sp-draw-hint)와 같은 생김새. 자리는 그림의 아래쪽: 위쪽에는 '지금'의 판독과 잠든 띠의 글자가 있다 */
+.sp-zoom-hint { position: absolute; left: 50%; bottom: 58px; z-index: 2; transform: translateX(-50%); margin: 0; padding: 5px 12px; background: var(--ink-0); border: 1px solid var(--line-3); border-radius: var(--radius); font-size: var(--t-small); color: var(--text-1); white-space: nowrap; pointer-events: none; }
+.sp-plot[data-compact="true"] ~ .sp-zoom-hint { bottom: 34px; }
+@media (max-width: 719px) {
+  /* 좁은 그림에서는 판독 두 줄이 위 여백을 끝까지 쓴다. 단추를 얹을 자리가 없다 */
+  .sp-zoom { display: none; }
+}
+@media (max-width: 359px) {
+  /* 320px: 네 칸 묶음과 이름("한 화면에")이 한 줄에 서도록 칸의 여백을 줄인다 */
+  .sp-window .seg span { min-width: 0; padding: 0 6px; }
+}
+
 /* ── 02 움직이는 대포 (.ms-*) ─────────────────────────────────────── */
 /* 이 장면의 그림에만 쓰는 물감. 색 리터럴은 이 블록에만, 여섯 자리 16진수로(캔버스가 읽어 섞는다) */
 :root {
@@ -1655,14 +1739,15 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
 }
 @keyframes ms-cue-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* 암전: 눈이 감긴 동안 남는 것은 이 숫자 하나다. 이 화면에서 가장 큰 글자 */
-.ms-blind { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 0; text-align: center; pointer-events: none; }
+/* 눈이 감긴 동안: 도로는 눈꺼풀 너머로 흐릿하게 비치고, 그 위 하늘 자리에 달린 거리가 뜬다.
+   가운데에 두면 지켜봐야 할 것(차선 밖으로 밀려나는 도로)을 숫자가 덮는다. 지평선(높이의 42%)보다 위에서 끝나게 한다 */
+.ms-blind { position: absolute; inset: 0; display: grid; align-content: start; justify-items: center; gap: 0; padding-top: 3.5cqh; text-align: center; pointer-events: none; text-shadow: 0 0 3px var(--ink-0), 0 0 10px var(--ink-0); }
 .ms-blind__say { font-family: var(--font-serif); font-size: var(--t-lead); font-weight: 500; line-height: 1.5; color: var(--text-2); visibility: hidden; }
 .ms-frame[data-shut="true"] .ms-blind__say { visibility: visible; }
-.ms-blind__figure { display: flex; align-items: baseline; gap: 0.06em; font-family: var(--font-num); font-size: clamp(4.5rem, 30cqh, 11rem); font-weight: 500; line-height: 1.05; letter-spacing: -0.06em; color: var(--text-1); }
+.ms-blind__figure { display: flex; align-items: baseline; gap: 0.06em; font-family: var(--font-num); font-size: clamp(3rem, 17cqh, 6.5rem); font-weight: 500; line-height: 1.05; letter-spacing: -0.06em; color: var(--text-1); }
 .ms-blind__unit { font-family: var(--font-sans); font-size: 0.26em; font-weight: 500; letter-spacing: 0; color: var(--text-2); }
 .ms-blind__label { font-size: var(--t-body); font-weight: 500; color: var(--text-2); }
-.ms-blind__wheel { display: inline-flex; align-items: center; gap: 8px; margin-top: 2.4cqh; font-size: var(--t-micro); line-height: 1.5; color: var(--text-3); }
+.ms-blind__wheel { display: inline-flex; align-items: center; gap: 8px; margin-top: 1cqh; font-size: var(--t-micro); line-height: 1.5; color: var(--text-2); }
 /* 얼어 있는 핸들: 감기기 직전의 각도 그대로 서 있다 */
 .ms-blind__glyph { position: relative; flex: none; width: 16px; height: 16px; border: 1.5px solid var(--text-3); border-radius: 50%; transform: rotate(var(--turn, 0rad)); }
 .ms-blind__glyph::after { content: ""; position: absolute; left: 50%; top: -3px; width: 2px; height: 6px; margin-left: -1px; background: var(--moon); }
@@ -1675,8 +1760,8 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
 .ms-lane__track { position: relative; flex: none; width: 112px; height: 9px; background: linear-gradient(var(--line-3), var(--line-3)) center / 100% 1px no-repeat, linear-gradient(var(--text-3), var(--text-3)) center / 1px 100% no-repeat, linear-gradient(var(--line-3), var(--line-3)) left / 1px 100% no-repeat, linear-gradient(var(--line-3), var(--line-3)) right / 1px 100% no-repeat; }
 .ms-lane__dot { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--moon); }
 .ms-lane .ms-lane__label { min-width: 9.2em; }
-/* 눈이 감긴 동안에는 차선 표시도 보이지 않는다 */
-.ms:not([data-eye="open"])[data-eye] [data-lane] { visibility: hidden; }
+/* 눈이 감긴 동안에도 차선 표시는 남는다. 도로와 마찬가지로 흐릿하게: 점이 가장자리로 밀려가는 것은 보이지만 손쓸 수는 없다 */
+.ms:not([data-eye="open"])[data-eye] [data-lane] { opacity: 0.55; }
 .ms-lane__label { font-weight: 500; }
 [data-lane][data-level="warn"] .ms-lane__label, [data-lane][data-level="danger"] .ms-lane__label { color: var(--text-1); }
 [data-lane][data-level="danger"] .ms-lane__dot { box-shadow: 0 0 0 3px color-mix(in oklab, var(--moon) 35%, transparent); }
@@ -1881,6 +1966,13 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
   .ms-pad { transition: none; }
 }
 
+/* ── 02 쪽 넘김 ── 이 장면은 운전석이 주인공이다. 낮은 화면에서 1쪽에 다 담으려고 운전석을 줄이면 도로가 엽서만 해진다.
+   그래서 하한을 높게 잡는다. 모자라는 화면에서는 1쪽이 화면보다 조금 길어지고(긴 쪽 안에서는 붙지 않고 굴러간다)
+   계기반의 아랫부분이 한 뼘 아래에 놓인다. 세로가 넉넉하면(대략 900 이상) 한 화면에 정확히 들어간다 */
+@media (min-width: 1180px) and (min-height: 680px) {
+  html[data-scroll="pages"] .ms { --scene-min-h: 380px; }
+}
+
 /* ══ 03 밤사이 뇌 청소 (am-) ═══════════════════════════════════════ */
 :root {
   /* 뇌 단면의 색표(낮음 → 높음). 뇌 단면 · 색 눈금 · 곡선 · 지도가 이 표 하나를 쓴다.
@@ -1920,6 +2012,10 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
    높이가 모자란 화면에서 틀을 좁힐 까닭이 없다. 높이의 상한은 뼈대가 계산한 값을 그대로 쓴다 */
 @media (min-width: 1180px) {
   .am-scene .scene__frame { width: 100%; max-height: var(--scene-max-h); }
+}
+/* 쪽 넘김: 같은 까닭으로 1쪽의 남는 높이를 다 쓴다. 상한은 뼈대의 식(100svh − reserve) 대신 칸의 높이다 */
+@media (min-width: 1180px) and (min-height: 680px) {
+  html[data-scroll="pages"] .am .stage--paged .scene__frame { aspect-ratio: auto; width: 100%; height: 100cqh; max-height: none; }
 }
 
 /* ── 장면의 판 ─────────────────────────────────────────── */
@@ -2297,6 +2393,54 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
   .al-eeg__tag { transition: none; }
 }
 
+/* ── 05 쪽 넘김(스크롤 스냅) ──────────────────────────────────────
+   쪽 넘김의 약속(언제 켜는지, 해보기 · 수치 고지 · 바닥이 붙는 자리)은 뼈대의 "6-1. 쪽 넘김"에 있다. 여기는 05만의 쪽이다.
+   막이 셋이고 조절 띠가 바닥에 붙어 있어 .stage--paged를 쓰지 않는다. 한 쪽 = 한 화면에 함께 보여야 하는 것:
+     1막(뇌파) → 2막의 하룻밤(그림 5-2 + 계기반) → 2막의 수면 단계(그림 5-3 + 재생) → 3막(기억 실험) → 해보기 → 수치 고지
+   굴리다 손을 떼면 가장 가까운 쪽의 머리에 붙는다(mandatory). 반 쪽을 넘기지 못하면 제자리로 돌아오므로
+   꽤 굴려야 다음 쪽으로 넘어간다. scroll-snap-stop은 튕겨 넘기는 손짓(터치 · 트랙패드의 관성)이 쪽을 건너뛰지 않게
+   하려는 것이다. 휠을 멈추지 않고 계속 돌리면 여러 쪽을 지나간 뒤 멈춘 자리의 쪽에 붙는다.
+   좁거나 낮은 화면에서는 켜지 않는다. 한 쪽에 담을 것이 화면보다 길어서, 붙는 자리가 읽기를 방해한다. */
+@media (min-width: 1180px) and (min-height: 680px) {
+  /* 아래 64px = 조절 띠의 높이(.al의 --al-dock-h와 같은 값. html은 .al의 변수를 물려받지 못해 따로 적는다).
+     쪽보다 긴 칸(펼친 표)은 그 안에서 붙지 않고 굴러가는데, 띠에 가린 만큼을 빼 두어야 표의 끝줄이 띠 위로 올라온다 */
+  html[data-scroll="pages"]:has(.al-dock) { scroll-padding-bottom: 64px; }
+  .al {
+    /* 한 쪽의 높이 = 화면에서 머리띠와 아래 조절 띠를 뺀 만큼. 띠가 따라오지 않는 3막도 같은 높이를 쓴다
+       (쪽의 높이가 붙는 창보다 크면 그 쪽 안에서는 붙지 않는다. 띠가 있던 자리에는 다음 절과의 간격이 비친다).
+       아주 높은 창에서는 한도에서 멈춘다(그림이 끝없이 늘어나지 않게). 그때는 다음 쪽의 머리가 아래에 비친다 */
+    --al-page: min(calc(100svh - var(--header-h) - var(--al-dock-h)), 54rem);
+    --al-page-gap: var(--s-5);   /* 붙었을 때 머리띠와 그 쪽의 첫 줄 사이 */
+  }
+  .al-stage-eeg, .al-stage-night, .al-stage-night > .stage__chart, .al-stage-study { scroll-snap-align: start; scroll-snap-stop: always; }
+
+  /* 막 사이의 간격은 쪽 안으로 들인다(바깥 여백이면 붙었을 때 앞 쪽의 꼬리가 조절 띠 위로 비친다) */
+  .al-acts > .al-stage-night, .al-acts + .al-stage-study { margin-top: 0; }
+  .al-dock { margin-top: 0; }
+
+  /* 1막: 한 쪽을 꽉 채운다. 남는 높이는 장면(뇌파)이 가져간다. 그림은 alcohol.js가 틀의 크기대로 다시 그린다 */
+  .al-stage-eeg { min-height: var(--al-page); grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  /* 2막은 두 쪽이다. 위 세 줄(머리 · 장면 · 캡션)이 첫 쪽을, 그래프가 둘째 쪽을 채운다.
+     첫 쪽의 높이는 세 줄에 걸친 빈 칸(::before)이 잡는다. 막 전체에 '두 쪽'의 최소 높이를 주면
+     표를 펼쳐 둘째 쪽이 길어질 때 그만큼 장면이 줄어든다. 25px = 막의 위 안여백과 경계선.
+     그래프의 줄 높이는 alcohol.js가 그래프 칸의 최소 높이를 읽어 정한다(hypRowHeight) */
+  .al-stage-night { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .al-stage-night::before { content: ""; grid-column: 1; grid-row: 1 / 4; height: calc(var(--al-page) - var(--al-page-gap) - 1px); visibility: hidden; pointer-events: none; }
+  .al-stage-night > .stage__chart { min-height: var(--al-page); padding-top: var(--al-page-gap); }
+  /* 계기반은 2막의 두 쪽을 함께 따라간다. 수면 단계 그림을 보는 쪽에서도 '깬 횟수 · 렘수면'이 곁에 남는다.
+     붙는 자리 = 첫 쪽에서 본래 놓이던 자리(막의 위 안여백 + 레일의 위 여백 18px). 쪽을 넘겨도 제자리에 있는 것처럼 보인다 */
+  .al-stage-night > .stage__rail { position: sticky; top: calc(var(--header-h) + var(--al-page-gap) + 19px); align-self: start; }
+  .al-stage-eeg > .stage__view, .al-stage-night > .stage__view { align-self: stretch; display: flex; flex-direction: column; }
+  .al-stage-eeg .scene, .al-stage-night .scene { flex: 1 1 auto; min-height: var(--scene-min-h); }
+  .al-stage-eeg .scene__frame, .al-stage-night .scene__frame { align-self: stretch; aspect-ratio: auto; width: 100%; }
+  /* 3막: 남는 높이는 세 집단의 줄이 나눠 가진다. 줄이 너무 벌어지지 않게 31rem에서 멈추고,
+     그 뒤로 남는 높이는 캡션 아래에 빈다. 16rem = 막의 머리와 캡션이 차지하는 높이를 넉넉히 잡은 값 */
+  .al-stage-study { min-height: var(--al-page); grid-template-rows: auto minmax(min-content, min(31rem, calc(var(--al-page) - 16rem))) auto 1fr; }
+  .al-stage-study > .al-study__view { align-self: stretch; }
+  .al-stage-study .al-memory { height: 100%; grid-template-rows: auto minmax(0, 1fr); }
+  .al-stage-study .al-memory__rows { display: grid; grid-auto-rows: minmax(0, 1fr); }
+}
+
 /* ══ 06 밤에는 선선하게 (tp-) ══ */
 /* 열화상 색은 이 장면만의 언어다. 정거장의 온도(22 · 26 · 29.5 · 32 · 34 · 35.8 · 37.4도)는 temperature.js의 thermalStops에 있고,
    몸의 색과 눈금 막대가 둘 다 이 일곱 값에서 나온다. 한쪽만 고치면 눈금이 거짓말을 한다 */
@@ -2391,11 +2535,16 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
 .tp-cloth { fill: var(--ink-0); fill-opacity: var(--tp-cloth, 0.14); stroke: var(--ink-0); stroke-opacity: 0.6; stroke-width: 2.5; }
 [data-outfit="fleece"] .tp-cloth { stroke-width: 5; stroke-dasharray: 1 4; stroke-linecap: round; stroke-opacity: 0.75; }
 .tp-cloth[hidden] { display: none; }
-/* 눕기 전과 누운 뒤는 다른 그림이다. 23시에 엇갈려 바뀐다 */
-.tp-person { transition: opacity 0.45s; }
-[data-stage="before"] .tp-person--lie, [data-stage="bed"] .tp-person--sit { opacity: 0; visibility: hidden; transition: opacity 0.45s, visibility 0s 0.45s; }
-[data-hands="out"] #tp-arm-under, [data-hands="in"] #tp-arm-over { display: none; }
-[data-stage="before"] [data-pose="lie"], [data-stage="bed"] [data-pose="sit"] { display: none; }
+/* 사람은 밤 내내 누워 있다. 취침 전에는 편 이불 위에 눈을 뜨고 누워 있고, 23시에 이불이 몸을 덮는다
+   (앉은 그림을 쓰던 때에는 자려는 것인지 잠이 안 와 앉아 있는 것인지 읽히지 않았다).
+   팔은 '지금 그림에서' 손발이 밖에 있는가(data-exposed)를 따른다. 취침 전에는 늘 밖이다 */
+[data-exposed="on"] #tp-arm-under, [data-exposed="off"] #tp-arm-over { display: none; }
+/* 이불이 몸 아래에서 몸 위로(또는 거꾸로) 자리를 바꾸는 순간을 짧게 풀어 준다.
+   이름이 다른 두 움직임인 까닭: 단계(data-stage)가 바뀔 때마다 움직임이 처음부터 다시 돌게 하려는 것이다 */
+[data-stage="bed"] .tp-duvet { animation: tp-duvet-cover 0.45s var(--ease) both; }
+[data-stage="before"] .tp-duvet { animation: tp-duvet-spread 0.45s var(--ease) both; }
+@keyframes tp-duvet-cover { from { opacity: 0; transform: translateY(8px); } }
+@keyframes tp-duvet-spread { from { opacity: 0; } }
 
 /* ── 장면: 이불. 반투명이라 아래 몸이 비친다. 침대 옆으로 늘어진 자락은 덜 비친다 ── */
 .tp-s-duvet-a { stop-color: var(--text-2); stop-opacity: var(--tp-see, 0.44); }
@@ -2436,8 +2585,8 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
 @keyframes tp-doze { 50% { transform: translateY(-4px); } }
 @keyframes tp-invite { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--moon) 70%, transparent); } 60% { box-shadow: 0 0 0 9px transparent; } }
 @media (prefers-reduced-motion: reduce) {
-  .tp-p-flake, .tp-fan__blades, .tp-air, .tp-wisp__a, .tp-wisp__b, .tp-wisp__c, .tp-chill, .tp-zz, .tp-pin--invite .pin__dot { animation: none !important; }
-  .tp-person, .tp-plumes > g { transition: none; }
+  .tp-p-flake, .tp-fan__blades, .tp-air, .tp-wisp__a, .tp-wisp__b, .tp-wisp__c, .tp-chill, .tp-zz, .tp-duvet, .tp-pin--invite .pin__dot { animation: none !important; }
+  .tp-plumes > g { transition: none; }
 }
 
 /* ── 장면 위의 글자: 이름표 · 전자온도계 ── */
@@ -2563,7 +2712,7 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
   .tp-scale__bar { border: 1px solid CanvasText; forced-color-adjust: none; }
 }
 
-/* ══ 07 열두 가지 비결 (hb-) ══════════════════════════════════════════
+/* ══ 부록 · 열두 가지 비결 (hb-) ══════════════════════════════════════════
    시뮬레이션이 없는 장면. 주인공은 목록 한 장(.hb-sheet)이고, 그 한 장이 곧 내보내는 물건이다.
    종이 안 = 밖으로 나가는 것(문서 제목 · 출처 줄 · 열두 항목 · 꼬리말), 종이 밖 = 이 사이트의 것(도구 · 안내 · 다른 장면).
    종이 안의 길이는 모두 em이다: 화면(1em = 15px)과 인쇄 · 이미지(1em = 14px)가 같은 조판을 크기만 달리해 쓴다.
