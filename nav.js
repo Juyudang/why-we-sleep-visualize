@@ -6,8 +6,10 @@
 //   ready       : false면 헤더와 이전/다음에서 빠지고 홈에서만 "준비 중"으로 보인다
 //   chapter     : 책의 어느 대목에서 왔는지 (제목부의 작은 표지)
 //   description : 홈에 실리는 두 문장
+//   appendix    : true면 번호 대신 "부록"이 붙고, 이 배열의 어디에 적든 맨 끝에 놓인다(준비 중인 항목보다도 뒤).
+//                 책의 부록을 옮긴 화면은 장면의 순번에 끼지 않는다. 장면이 늘어도 번호를 내주거나 밀리지 않는다.
 //
-// 번호(01, 02 …)는 ready 항목만 배열 순서대로 세어 붙인다. 손으로 적지 않는다.
+// 번호(01, 02 …)는 ready 항목만 배열 순서대로 세어 붙인다(부록은 세지 않는다). 손으로 적지 않는다.
 // 예전에 순서가 바뀌었을 때 페이지마다 번호를 손으로 고쳐야 했다.
 const visualizations = [
   {
@@ -53,18 +55,20 @@ const visualizations = [
     description: "샤워, 방 온도, 선풍기와 에어컨을 바꿔가며 심부 온도가 1도 떨어지기까지를 재생해봅니다.",
   },
   {
-    title: "열두 가지 비결",
-    path: "habits_sim",
-    ready: true,
-    chapter: "부록 · 건강한 수면을 위한 열두 가지 비결",
-    description: "부록의 열두 가지입니다. 전체·제목만·한 줄 목록으로 바꿔 보고 인쇄, 이미지, 텍스트로 꺼내 갑니다.",
-  },
-  {
     title: "카페인의 영향",
     path: null,
     ready: false,
     chapter: "2장 · 카페인, 시차증, 멜라토닌",
     description: "카페인이 아데노신 신호를 가리는 장면을 다음 시각화로 확장할 예정입니다.",
+  },
+  {
+    title: "열두 가지 비결",
+    path: "habits_sim",
+    ready: true,
+    appendix: true,
+    // 번호 자리에 이미 "부록"이 오므로 대목에는 다시 적지 않는다
+    chapter: "건강한 수면을 위한 열두 가지 비결",
+    description: "부록의 열두 가지입니다. 전체·제목만·한 줄 목록으로 바꿔 보고 인쇄, 이미지, 텍스트로 꺼내 갑니다.",
   },
 ];
 
@@ -74,6 +78,7 @@ const visualizations = [
   const homePath = "home";
   const brandName = "Visual Notes";
   const bookTitle = "우리는 왜 잠을 자야 할까";
+  const appendixLabel = "부록";   // 부록 화면이 번호 자리에 다는 이름
   const links = {
     repo: "https://github.com/Juyudang/why-we-sleep-visualize",
     book: "https://product.kyobobook.co.kr/detail/S000000582009",
@@ -87,9 +92,14 @@ const visualizations = [
   const last = segments[segments.length - 1] || "";
   const currentPath = /\.html?$/.test(last) ? segments[segments.length - 2] || "" : last;
 
-  const ready = visualizations.filter((item) => item.ready);
-  ready.forEach((item, index) => {
-    item.number = String(index + 1).padStart(2, "0");
+  // 놓이는 순서는 여기 한 곳에서 정한다: 장면들(배열 순서) → 부록. 헤더 · 홈 목록 · 이전/다음이 모두 이 순서를 쓴다.
+  // 부록을 배열 끝에 적어 두는 것만으로는 모자라다. 누가 그 뒤에 새 장면을 덧붙이면 부록이 가운데에 끼고 번호를 하나 차지한다.
+  const ordered = visualizations.filter((item) => !item.appendix).concat(visualizations.filter((item) => item.appendix));
+  const ready = ordered.filter((item) => item.ready);
+  let scenes = 0;
+  ready.forEach((item) => {
+    if (item.appendix) item.number = appendixLabel;
+    else { scenes += 1; item.number = String(scenes).padStart(2, "0"); }
   });
   const current = ready.find((item) => item.path === currentPath) || null;
   const isHome = currentPath === homePath;
@@ -182,7 +192,8 @@ const visualizations = [
   // 장면과 그래프는 번호 붙은 도판이다(그림 4-1, 그림 4-2 …). 앞 숫자는 장면의 순번, 뒤 숫자는 문서에 나온 차례다.
   // [data-fig] 자리에 채운다. 손으로 적으면 장면 순서를 바꿀 때마다 어긋난다.
   function numberFigures() {
-    const prefix = current ? Number(current.number) + "-" : "";
+    // 부록에는 순번이 없다. 그 자리에 이름을 쓴다(그림 부록-1)
+    const prefix = current ? (current.appendix ? appendixLabel : Number(current.number)) + "-" : "";
     document.querySelectorAll("[data-fig]").forEach((node, index) => {
       node.textContent = "그림 " + prefix + (index + 1);
     });
@@ -203,13 +214,14 @@ const visualizations = [
   function renderHomeList() {
     const host = document.querySelector("[data-viz-list]");
     if (!host) return;
-    // 몇 개가 열려 있고 몇 개가 준비 중인지도 등록 배열에서 센다. 손으로 적으면 어긋난다.
+    // 몇 개가 열려 있고 몇 개가 준비 중인지도 등록 배열에서 센다. 손으로 적으면 어긋난다. 부록은 장면으로 세지 않는다.
     const count = document.querySelector("[data-viz-count]");
     if (count) {
-      const soon = visualizations.length - ready.length;
-      count.textContent = "장면 " + ready.length + "개" + (soon ? " · 준비 중 " + soon + "개" : "");
+      const soon = ordered.length - ready.length;
+      const extras = ready.length - scenes;
+      count.textContent = "장면 " + scenes + "개" + (soon ? " · 준비 중 " + soon + "개" : "") + (extras ? " · " + appendixLabel + " " + extras + "개" : "");
     }
-    host.replaceChildren(...visualizations.map((item, index) => {
+    host.replaceChildren(...ordered.map((item, index) => {
       // 목차의 한 줄이다: 번호 | 작은 도판 | 제목과 한 줄 설명 | 책의 대목 | 화살표.
       // 제목은 h3이고 링크의 이름은 제목뿐이다. 줄 전체가 링크 이름이 되면 보조기기가
       // "01 2장 카페인 … 봅니다"를 통째로 읽어, 목록을 훑을 수가 없다. 설명은 aria-describedby로 잇는다.
@@ -218,6 +230,7 @@ const visualizations = [
         ? el("a", { class: "plate__link", href: hrefTo(item.path), "aria-describedby": textId, text: item.title })
         : el("span", { text: item.title });
       const body = [
+        // 부록은 번호 자리에 "부록"이 온다(숫자 글꼴 토큰 --font-num 뒤쪽에 한글 글꼴이 이어져 있어 그대로 읽힌다)
         item.ready
           ? el("span", { class: "plate__no num", text: item.number })
           : el("span", { class: "plate__no plate__soon", text: "준비 중" }),

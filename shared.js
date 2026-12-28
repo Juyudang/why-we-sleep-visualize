@@ -230,7 +230,7 @@
   // 꺼진 이유는 같은 .field 안의 [data-reason] 자리에 적는다.
   // 둘째 인자는 { onChange } 이고, 함수 하나만 넘겨도 된다.
   // { onReselect } 를 주면 '이미 고른 칸을 다시 고른 것'도 알린다(값을 넘긴다). 라디오는 그때 change를 내지 않는다.
-  // 같은 보기를 다시 눌러 결과 문장을 지우는 화면(07)처럼, 다시 누름이 뜻을 가질 때만 쓴다.
+  // 같은 보기를 다시 눌러 결과 문장을 지우는 화면(부록 · 열두 가지 비결)처럼, 다시 누름이 뜻을 가질 때만 쓴다.
   function bindSegmented(root, options) {
     const o = typeof options === "function" ? { onChange: options } : options || {};
     const inputs = Array.from(root.querySelectorAll('input[type="radio"]'));

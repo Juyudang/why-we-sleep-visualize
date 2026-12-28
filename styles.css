@@ -63,7 +63,7 @@
   --glow-street: #bfe9dc;        /* 가로등 (푸르스름한 LED 가로등) */
   --glow-moon: #eef2fb;          /* 달 */
 
-  /* 1-5. 인쇄 — 벽에 붙이는 출력은 밝은 바탕이어야 한다(07) */
+  /* 1-5. 인쇄 — 벽에 붙이는 출력은 밝은 바탕이어야 한다(부록 · 열두 가지 비결) */
   --paper: #ffffff;
   --paper-ink: #151b2c;
   --paper-soft: #4a5268;
@@ -821,7 +821,7 @@ a.site-menu__link:hover { background: var(--ink-4); color: var(--text-1); }
 .pager__home { align-self: center; display: inline-flex; align-items: center; min-height: var(--hit); padding: 0 14px; border: 1px solid var(--line-3); border-radius: var(--radius); font-size: var(--t-small); color: var(--text-2); text-decoration: none; }
 .pager__home:hover { border-color: var(--moon); color: var(--text-1); }
 
-/* 읽는 페이지(07): 무대 없이 제목부 + 본문. 본문은 해보기와 같은 격자(왼쪽 표제 | 글)에 앉는다 */
+/* 읽는 페이지(부록 · 열두 가지 비결): 무대 없이 제목부 + 본문. 본문은 해보기와 같은 격자(왼쪽 표제 | 글)에 앉는다 */
 .reading { display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: var(--s-7); padding-top: var(--s-5); border-top: 1px solid var(--line-2); }
 .reading > .section-title { align-self: start; position: sticky; top: calc(var(--header-h) + var(--s-4)); }
 .reading__body { min-width: 0; }
@@ -978,7 +978,7 @@ a.site-menu__link:hover { background: var(--ink-4); color: var(--text-1); }
 /* 이불(06): 속의 몸이 비쳐 보인다 */
 .art-duvet { fill: color-mix(in oklab, var(--moon) 32%, transparent); }
 .art-duvet-top { fill: none; stroke: color-mix(in oklab, var(--moon) 62%, transparent); stroke-width: 1; stroke-linecap: round; }
-/* 종이 한 장(07)과 그 위의 줄 */
+/* 종이 한 장(부록 · 열두 가지 비결)과 그 위의 줄 */
 .art-paper { fill: color-mix(in oklab, var(--ink-4) 55%, var(--line-2)); }
 .art-row { fill: none; stroke: var(--text-3); stroke-width: 1; }
 .art-row--first { stroke: var(--moon); stroke-width: 1.5; }
@@ -2649,7 +2649,7 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
   .tp-scale__bar { border: 1px solid CanvasText; forced-color-adjust: none; }
 }
 
-/* ══ 07 열두 가지 비결 (hb-) ══════════════════════════════════════════
+/* ══ 부록 · 열두 가지 비결 (hb-) ══════════════════════════════════════════
    시뮬레이션이 없는 장면. 주인공은 목록 한 장(.hb-sheet)이고, 그 한 장이 곧 내보내는 물건이다.
    종이 안 = 밖으로 나가는 것(문서 제목 · 출처 줄 · 열두 항목 · 꼬리말), 종이 밖 = 이 사이트의 것(도구 · 안내 · 다른 장면).
    종이 안의 길이는 모두 em이다: 화면(1em = 15px)과 인쇄 · 이미지(1em = 14px)가 같은 조판을 크기만 달리해 쓴다.
