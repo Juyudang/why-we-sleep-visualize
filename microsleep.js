@@ -1,4 +1,5 @@
-// 02 움직이는 대포: 수면시간을 정하고 1인칭으로 달린다. 눈이 감기면 화면이 닫히고 조작이 먹지 않는다.
+// 02 움직이는 대포: 수면시간을 정하고 1인칭으로 달린다. 눈이 감기면 화면이 어두워지고 조작이 먹지 않는다.
+// 다 감겨도 도로는 눈꺼풀 너머로 흐릿하게 비친다. 손을 쓸 수 없는 채로 차가 차선 밖으로 밀려나는 것을 지켜보게 하려는 것이다.
 // 파일의 차례: 상수 → 모델(DOM을 모른다) → 화면에 적는 글 → 장면 그리기 → 그래프 → 조작 묶기.
 (function () {
   "use strict";
@@ -107,8 +108,13 @@
     starArea: 3600,        // 별 하나가 차지하는 하늘의 넓이(px²)
     lidReach: 0.56,        // 눈꺼풀 한 짝이 덮는 높이. 둘이 만나면 가운데 12%가 겹쳐 빈틈이 없다
     lidSag: 0.12,          // 감기는 도중에 눈꺼풀 선이 휘는 정도
+    lidDim: 0.45,          // 눈이 가늘어지는 동안 눈꺼풀 사이(아직 보이는 틈)까지 어두워지는 정도
+    // 다 감겼을 때 장면을 가리는 정도(0 = 그대로 보임, 1 = 완전한 암전). 밤 도로라 바탕이 이미 어둡다.
+    // 이보다 짙으면 차선이 안 보여 "밀려나는 것을 지켜본다"가 안 되고, 이보다 옅으면 눈을 감았다는 느낌이 사라진다.
+    shutVeil: 0.62,
+    seamGlow: 0.28,        // 다 감겼을 때 눈꺼풀이 맞닿는 선에 남는 붉은 기의 세기. 짙으면 그 뒤의 소실점(마주 오는 차)이 묻힌다
     shutAt: 0.98,          // 이보다 감기면 "눈이 감겼습니다"
-    figureFrom: 0.72,      // 이만큼 감긴 뒤부터 암전의 큰 숫자가 떠오른다
+    figureFrom: 0.72,      // 이만큼 감긴 뒤부터 눈 감고 달린 거리의 숫자가 떠오른다
   };
   const timing = {
     crashViewSeconds: 1.8,  // 사고 뒤, 뜬 눈으로 상황을 보는 시간. 그다음에 결과가 온다
@@ -426,7 +432,7 @@
     };
   }
 
-  // 달리는 동안의 계기. 화면에는 차선 문구와 암전 중의 거리만 내고, 나머지는 결과에서 보인다.
+  // 달리는 동안의 계기. 화면에는 차선 문구와 눈 감은 동안의 거리만 내고, 나머지는 결과에서 보인다.
   function readout() {
     return {
       time: drive.elapsed.toFixed(1) + "초",
@@ -1127,24 +1133,28 @@
     const cover = lid * look.lidReach * H;
     // 감기는 도중에는 눈꼬리 쪽이 먼저 닫힌다. 다 뜨거나 다 감기면 곧은 선이다.
     const sag = Math.sin(Math.PI * lid) * look.lidSag * H;
+    const dim = lid * look.lidDim;
     ctx.save();
-    ctx.fillStyle = ink(paint.lid, lid * 0.45);   // 눈이 가늘어지면 전체가 어두워진다
+    ctx.fillStyle = ink(paint.lid, dim);   // 눈이 가늘어지면 전체가 어두워진다
     ctx.fillRect(0, 0, W, H);
     ctx.shadowColor = ink(paint.lidGlow, 0.95);
     ctx.shadowBlur = H * 0.07 * view.dpr;
-    ctx.fillStyle = ink(paint.lid);
+    // 눈꺼풀은 반투명하다. 위의 어둠과 겹쳤을 때 가려지는 정도가 shutVeil이 되도록 불투명도를 거꾸로 셈한다.
+    ctx.fillStyle = ink(paint.lid, 1 - (1 - look.shutVeil) / (1 - dim));
+    // 두 짝을 한 경로로 묶어 한 번에 칠한다. 따로 칠하면 다 감겼을 때 둘이 겹치는 가운데 띠(높이의 12%)만
+    // 두 번 어두워져, 하필 도로의 소실점 위에 검은 줄이 생긴다.
     ctx.beginPath();
     ctx.moveTo(-40, -40);
     ctx.lineTo(W + 40, -40);
     ctx.lineTo(W + 40, cover + sag);
     ctx.quadraticCurveTo(W / 2, cover - sag, -40, cover + sag);
     ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
+    // 아래 짝도 위 짝과 같은 방향(시계 방향)으로 돈다: 왼쪽 아래 → 눈꺼풀 선 → 오른쪽 아래.
+    // 반대로 돌면 겹친 띠의 감김수가 0이 되어 그 자리만 칠해지지 않는다.
     ctx.moveTo(-40, H + 40);
+    ctx.lineTo(-40, H - cover - sag);
+    ctx.quadraticCurveTo(W / 2, H - cover + sag, W + 40, H - cover - sag);
     ctx.lineTo(W + 40, H + 40);
-    ctx.lineTo(W + 40, H - cover - sag);
-    ctx.quadraticCurveTo(W / 2, H - cover + sag, -40, H - cover - sag);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
@@ -1154,7 +1164,7 @@
       ctx.translate(W / 2, H / 2);
       ctx.scale(W * 0.7, H * 0.2);
       const seam = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-      seam.addColorStop(0, ink(paint.lidGlow, (lid - 0.9) * 10 * 0.5));
+      seam.addColorStop(0, ink(paint.lidGlow, (lid - 0.9) * 10 * look.seamGlow));
       seam.addColorStop(1, ink(paint.lidGlow, 0));
       ctx.fillStyle = seam;
       ctx.fillRect(-1, -1, 2, 2);
@@ -1408,11 +1418,11 @@
 
   const say = (text) => { liveNode.textContent = text; };
 
-  // 달리는 동안 프레임마다 맞추는 글. 장면에는 도로만 두고, 차선 문구와 암전 중의 거리만 얹는다.
+  // 달리는 동안 프레임마다 맞추는 글. 장면에는 도로만 두고, 차선 문구와 눈 감은 동안의 거리만 얹는다.
   function syncScene() {
     const blind = drive.eye !== "open";
     const shut = drive.lid > look.shutAt;
-    // 눈이 감긴 동안에는 차선 표시도 보이지 않는다(보이면 "보고 고칠 수 있다"는 뜻이 된다).
+    // 눈이 감긴 동안에는 도로도 차선 표시도 흐릿하게만 보인다(styles.css). 보이지만 고칠 수는 없다.
     if (frame.dataset.eye !== drive.eye) { frame.dataset.eye = drive.eye; root.dataset.eye = drive.eye; }
     if (frame.dataset.shut !== String(shut)) {
       frame.dataset.shut = String(shut);

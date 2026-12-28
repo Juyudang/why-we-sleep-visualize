@@ -1683,14 +1683,15 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
 }
 @keyframes ms-cue-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* 암전: 눈이 감긴 동안 남는 것은 이 숫자 하나다. 이 화면에서 가장 큰 글자 */
-.ms-blind { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 0; text-align: center; pointer-events: none; }
+/* 눈이 감긴 동안: 도로는 눈꺼풀 너머로 흐릿하게 비치고, 그 위 하늘 자리에 달린 거리가 뜬다.
+   가운데에 두면 지켜봐야 할 것(차선 밖으로 밀려나는 도로)을 숫자가 덮는다. 지평선(높이의 42%)보다 위에서 끝나게 한다 */
+.ms-blind { position: absolute; inset: 0; display: grid; align-content: start; justify-items: center; gap: 0; padding-top: 3.5cqh; text-align: center; pointer-events: none; text-shadow: 0 0 3px var(--ink-0), 0 0 10px var(--ink-0); }
 .ms-blind__say { font-family: var(--font-serif); font-size: var(--t-lead); font-weight: 500; line-height: 1.5; color: var(--text-2); visibility: hidden; }
 .ms-frame[data-shut="true"] .ms-blind__say { visibility: visible; }
-.ms-blind__figure { display: flex; align-items: baseline; gap: 0.06em; font-family: var(--font-num); font-size: clamp(4.5rem, 30cqh, 11rem); font-weight: 500; line-height: 1.05; letter-spacing: -0.06em; color: var(--text-1); }
+.ms-blind__figure { display: flex; align-items: baseline; gap: 0.06em; font-family: var(--font-num); font-size: clamp(3rem, 17cqh, 6.5rem); font-weight: 500; line-height: 1.05; letter-spacing: -0.06em; color: var(--text-1); }
 .ms-blind__unit { font-family: var(--font-sans); font-size: 0.26em; font-weight: 500; letter-spacing: 0; color: var(--text-2); }
 .ms-blind__label { font-size: var(--t-body); font-weight: 500; color: var(--text-2); }
-.ms-blind__wheel { display: inline-flex; align-items: center; gap: 8px; margin-top: 2.4cqh; font-size: var(--t-micro); line-height: 1.5; color: var(--text-3); }
+.ms-blind__wheel { display: inline-flex; align-items: center; gap: 8px; margin-top: 1cqh; font-size: var(--t-micro); line-height: 1.5; color: var(--text-2); }
 /* 얼어 있는 핸들: 감기기 직전의 각도 그대로 서 있다 */
 .ms-blind__glyph { position: relative; flex: none; width: 16px; height: 16px; border: 1.5px solid var(--text-3); border-radius: 50%; transform: rotate(var(--turn, 0rad)); }
 .ms-blind__glyph::after { content: ""; position: absolute; left: 50%; top: -3px; width: 2px; height: 6px; margin-left: -1px; background: var(--moon); }
@@ -1703,8 +1704,8 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
 .ms-lane__track { position: relative; flex: none; width: 112px; height: 9px; background: linear-gradient(var(--line-3), var(--line-3)) center / 100% 1px no-repeat, linear-gradient(var(--text-3), var(--text-3)) center / 1px 100% no-repeat, linear-gradient(var(--line-3), var(--line-3)) left / 1px 100% no-repeat, linear-gradient(var(--line-3), var(--line-3)) right / 1px 100% no-repeat; }
 .ms-lane__dot { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--moon); }
 .ms-lane .ms-lane__label { min-width: 9.2em; }
-/* 눈이 감긴 동안에는 차선 표시도 보이지 않는다 */
-.ms:not([data-eye="open"])[data-eye] [data-lane] { visibility: hidden; }
+/* 눈이 감긴 동안에도 차선 표시는 남는다. 도로와 마찬가지로 흐릿하게: 점이 가장자리로 밀려가는 것은 보이지만 손쓸 수는 없다 */
+.ms:not([data-eye="open"])[data-eye] [data-lane] { opacity: 0.55; }
 .ms-lane__label { font-weight: 500; }
 [data-lane][data-level="warn"] .ms-lane__label, [data-lane][data-level="danger"] .ms-lane__label { color: var(--text-1); }
 [data-lane][data-level="danger"] .ms-lane__dot { box-shadow: 0 0 0 3px color-mix(in oklab, var(--moon) 35%, transparent); }

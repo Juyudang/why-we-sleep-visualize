@@ -44,7 +44,7 @@
             <!-- 장면 안의 한 줄: 출발 직후 한 번, 눈이 감기지 않는 판에서 1분이 지났을 때 -->
             <p class="ms-cue" id="ms-cue" hidden></p>
 
-            <!-- 암전: 눈이 감긴 동안 남는 것은 이 숫자 하나다. 이 화면에서 가장 큰 글자 -->
+            <!-- 눈이 감긴 동안: 도로는 눈꺼풀 너머로 흐릿하게 비치고, 그 위 하늘 자리에 눈 감고 달린 거리가 뜬다 -->
             <div class="ms-blind" id="ms-blind" aria-hidden="true" hidden>
               <p class="ms-blind__say">눈이 감겼습니다</p>
               <p class="ms-blind__figure"><span class="num" data-out="blindLive">0</span><span class="ms-blind__unit">m</span></p>
@@ -56,7 +56,7 @@
             <div class="ms-ready" id="ms-ready">
               <p class="ms-ready__kicker">준비</p>
               <h2 class="ms-ready__title">수면시간을 정하고 출발하세요</h2>
-              <p class="ms-ready__text">← → 방향키로 차선을 유지합니다. 눈이 감기는 동안에는 화면이 꺼지고 조작이 먹지 않습니다.</p>
+              <p class="ms-ready__text">← → 방향키로 차선을 유지합니다. 눈이 감기는 동안에는 화면이 어두워지고 조작이 먹지 않습니다.</p>
               <button class="btn btn--primary ms-go" type="button" id="ms-start">출발</button>
             </div>
 
@@ -159,7 +159,7 @@
           <ul class="ms-keys" id="ms-keys" aria-label="조작 안내">
             <li><span class="ms-keys__cap" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd></span>← → 방향키로 조향</li>
             <li><span class="ms-keys__cap" aria-hidden="true"><kbd>Esc</kbd></span>그만 달리기</li>
-            <li><span class="ms-keys__cap ms-keys__cap--dark" aria-hidden="true"></span>암전 중에는 조작 불가</li>
+            <li><span class="ms-keys__cap ms-keys__cap--dark" aria-hidden="true"></span>눈이 감긴 동안에는 조작 불가</li>
           </ul>
         </div>
       </div>
