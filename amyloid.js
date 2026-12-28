@@ -144,7 +144,7 @@
     top: 18, gap: 22, axis: 24,
     stageRow: 13,
     below: { amyloid: 124, amyloidWeek: 84, plaque: 132 },
-    low: { rate: 168, nightly: 132, wideFrom: 700, wideGain: 40 },   // 아래 그림: 폭이 wideFrom 이상이면 wideGain만큼 더 높게
+    low: { rate: 168, nightly: 132, wideFrom: 700, wideGain: 40, fillMax: 400 },   // 아래 그림: 폭이 wideFrom 이상이면 wideGain만큼 더 높게
     weekAmyloidShare: 0.36,
     margin: { left: 38, right: 16, rightLabeled: 46 },
     curveSamples: 56,
@@ -1239,9 +1239,12 @@
     // 아래 그림: 폭이 넉넉하면 조금 더 높게 그린다(넓적하게 눌린 그림은 두 선의 간격이 읽히지 않는다).
     makeTimeline(chartLow, (node) => {
       const gain = node.clientWidth >= plotSize.low.wideFrom ? plotSize.low.wideGain : 0;
+      // 쪽 넘김 화면에서는 이 그림이 한 쪽을 채운다(fillMax까지). 틀의 위 여백과 축은 그림 높이에 들지 않으므로 빼고 셈한다
+      const edge = plotSize.top + plotSize.axis;
+      const fill = (base) => WWS.pageFill(node, base + edge, plotSize.low.fillMax + edge) - edge;
       return state.days === 1
-        ? { parts: [{ kind: "rate", height: plotSize.low.rate + gain }], labeled: true }
-        : { parts: [{ kind: "nightly", height: plotSize.low.nightly + gain }], labeled: false };
+        ? { parts: [{ kind: "rate", height: fill(plotSize.low.rate + gain) }], labeled: true }
+        : { parts: [{ kind: "nightly", height: fill(plotSize.low.nightly + gain) }], labeled: false };
     }),
   ];
   const drawTimelines = () => timelines.forEach((timeline) => timeline.draw());
@@ -1658,6 +1661,7 @@
   parked = true;
   renderState();
   [axisBelow, chartLow].forEach((node, at) => observeWidth(node, () => timelines[at + 1].draw()));
+  WWS.onPageFill(chartLow, () => timelines[2].draw());
   observeWidth(mapEl, renderMap);
   // 장면 안의 시간축은 폭뿐 아니라 높이도 장면을 따라 바뀐다.
   if ("ResizeObserver" in window) new ResizeObserver(() => timelines[0].draw()).observe(axisIn);

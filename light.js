@@ -119,7 +119,8 @@
   // ── 곡선 그림 ──
   // 좁을 때는 축소하지 않고 더 높은 비율로 다시 그린다. 글자는 어느 폭에서도 12px이다.
   const chartLayout = {
-    wide: { height: 300, top: 28, right: 16, bottom: 60, left: 46, hourStep: 1 },
+    // fillMax: 쪽 넘김 화면에서 그림이 한 쪽을 채울 때의 높이 한도. 이보다 높으면 곡선이 가파르게 서서 지연(가로 간격)이 덜 읽힌다
+    wide: { height: 300, fillMax: 500, top: 28, right: 16, bottom: 60, left: 46, hourStep: 1 },
     narrow: { height: 318, top: 30, right: 12, bottom: 62, left: 42, hourStep: 2 },
     narrowBelow: 560,
     yMax: 1.06,          // 100% 위에 숨 쉴 자리
@@ -670,7 +671,7 @@
     if (!chartEl.clientWidth) return;
     const narrow = chartEl.clientWidth < chartLayout.narrowBelow;
     const L = narrow ? chartLayout.narrow : chartLayout.wide;
-    const fr = chart.frame(chartEl, { height: L.height, margin: L });
+    const fr = chart.frame(chartEl, { height: narrow ? L.height : WWS.pageFill(chartEl, L.height, L.fillMax), margin: L });
     const { plot } = fr;
     const x = chart.scale(night.start, night.end, plot.left, plot.right);
     const y = chart.scale(0, chartLayout.yMax, plot.bottom, plot.top);
@@ -811,6 +812,7 @@
   narrowQuery.addEventListener("change", (event) => placePins(event.matches));
   render();
   observeWidth(chartEl, () => drawChart());
+  WWS.onPageFill(chartEl, () => drawChart());
   // 지연 글자의 자리는 글자 폭을 재서 정한다. 웹 글꼴이 늦게 실리면 폭이 달라지므로 실린 뒤에 한 번 더 그린다
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => drawChart());
 })();

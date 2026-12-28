@@ -137,7 +137,8 @@
   // 주석 "손발은 방열판이다": 넉넉하면 두 아지랑이 사이에서 발 쪽을 가리키고(side), 좁으면 두 아지랑이 위에 얹는다(over)
   const noteAt = { side: { x: 772, y: 186 }, over: { x: 680, y: 124 }, sideFromScale: 0.84, hideBelowScale: 0.6 };
   // 세로 범위는 조절의 모든 조합에서 나온 값(심부 35.82~37.26도, 방 10.6~32.0도)을 담는다
-  const chartSize = { height: 348, narrowHeight: 318, narrowBelow: 560, roomBand: 52, roomGap: 30, coreMin: 35.7, coreMax: 37.4, roomMin: 8, roomMax: 34 };
+  // fillMax: 쪽 넘김 화면에서 그림이 한 쪽을 채울 때의 높이 한도
+  const chartSize = { height: 348, fillMax: 520, narrowHeight: 318, narrowBelow: 560, roomBand: 52, roomGap: 30, coreMin: 35.7, coreMax: 37.4, roomMin: 8, roomMax: 34 };
   const tryAgainst = { fan: "summer", ac: "summer", bathLate: "bathEarly", winterTuck: "winter" };
   const roomValueInset = 44;         // 방 온도 선 양 끝의 값 글자("22.0°")가 차지하는 폭
   const offReason = { ac: "에어컨일 때만 쓰임", before: "씻을 때만 쓰임" };
@@ -783,7 +784,7 @@
   }
   function drawChart() {
     const narrow = chartEl.clientWidth < chartSize.narrowBelow;
-    const fr = chart.frame(chartEl, { height: narrow ? chartSize.narrowHeight : chartSize.height, margin: { top: 30, right: narrow ? 10 : 18, bottom: 26, left: 40 } });
+    const fr = chart.frame(chartEl, { height: narrow ? chartSize.narrowHeight : WWS.pageFill(chartEl, chartSize.height, chartSize.fillMax), margin: { top: 30, right: narrow ? 10 : 18, bottom: 26, left: 40 } });
     const plot = fr.plot;
     const coreBottom = plot.bottom - chartSize.roomBand - chartSize.roomGap;
     const roomTop = plot.bottom - chartSize.roomBand;
@@ -991,4 +992,5 @@
   aimDuvet(true);
   render();
   WWS.observeWidth(chartEl, drawChart);
+  WWS.onPageFill(chartEl, drawChart);
 })();

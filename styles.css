@@ -450,6 +450,54 @@ a.site-menu__link:hover { background: var(--ink-4); color: var(--text-1); }
   .strip { padding: 6px var(--gutter) 4px; }
 }
 
+/* ── 6-1. 쪽 넘김(스크롤 스냅) ────────────────────────────────────── */
+/* 가로로 넓고 세로도 넉넉한 화면에서 페이지를 '쪽' 단위로 넘긴다. 글이 많아 한 화면에 무엇이 들어와야 하는지가 흐려지기 때문이다.
+   켜는 법: <html data-scroll="pages">, 그리고 장면 하나짜리 페이지는 무대에 .stage--paged.
+     1쪽  제목부 + 장면 + 캡션·지름길 | 계기반      (정확히 한 화면. 장면이 남는 높이에 맞춰 크기를 바꾼다)
+     2쪽  두 번째 그림(.stage__chart) | 계기반      (그림이 남는 높이를 받아 한 쪽을 채운다: WWS.pageFill)
+     그다음  해보기(.tries) → 수치 고지(.notes) → 바닥
+   05는 막이 셋이고 조절 띠가 바닥에 붙어 있어 제 규칙을 따로 갖는다("05 쪽 넘김"). 여기의 html · 해보기 · 바닥 규칙은 함께 쓴다.
+   좁거나 낮은 화면은 건드리지 않는다. 거기서는 장면이 위에 붙어 따라오는 기존 배치가 같은 일을 한다.
+   한 쪽보다 긴 구역(펼친 "표로 보기", 긴 해보기)은 그 안에서 자유롭게 굴러간다. 브라우저가 그렇게 다룬다 */
+@media (min-width: 1180px) and (min-height: 680px) {
+  html[data-scroll="pages"] { scroll-snap-type: y mandatory; scroll-padding-top: var(--header-h); }
+  /* 쪽의 높이. 아주 큰 화면에서 장면과 그림이 끝없이 늘어나지 않게 상한을 둔다(그때는 다음 쪽의 머리가 아래에 걸친다) */
+  html[data-scroll="pages"] .scene-page { --page-h: min(calc(100svh - var(--header-h)), 60rem); --page-gap: var(--s-5); }
+  html[data-scroll="pages"] :is(.stage--paged, .stage--paged > .stage__chart, .scene-page > .tries, .scene-page > .notes) { scroll-snap-align: start; scroll-snap-stop: always; }
+  /* 마지막 쪽이 화면보다 짧으면 맨 아래에서 멈출 자리가 없다. 바닥의 끝을 자리로 삼아 맨 아래에 닿게 한다 */
+  html[data-scroll="pages"] .site-footer { scroll-snap-align: end; }
+
+  /* 1쪽: 보이지 않는 칸(::after) 하나가 제목부 · 장면 · 캡션 세 줄에 걸쳐 높이를 붙박는다. 무대에 min-height를 주면
+     "표로 보기"를 펼쳐 무대가 길어질 때 남는 높이가 사라져 1쪽이 줄어든다. −1px은 두 쪽의 자리 사이가 화면 높이보다
+     짧아야 그 사이에서 멈추지 않기 때문이다(같거나 길면 브라우저가 '긴 구역'으로 보고 아무 데서나 멈추게 둔다) */
+  html[data-scroll="pages"] .stage--paged { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  html[data-scroll="pages"] .stage--paged::after { content: ""; grid-column: 1; grid-row: 1 / 4; height: calc(var(--page-h) - var(--page-gap) - 1px); visibility: hidden; pointer-events: none; }
+  /* 장면: 칸의 남는 높이와 폭 안에 비율을 지키며 가장 크게 들어간다. 남는 높이를 CSS가 알 길은 컨테이너 단위뿐이다
+     (제목부와 캡션의 높이는 줄바꿈에 따라 달라져 --scene-reserve처럼 미리 적어 둘 수 없다) */
+  html[data-scroll="pages"] .stage--paged > .stage__view { align-self: stretch; display: flex; flex-direction: column; }
+  html[data-scroll="pages"] .stage--paged .scene { flex: 1 1 0; min-height: var(--scene-min-h, 280px); align-items: center; container-type: size; }
+  html[data-scroll="pages"] .stage--paged .scene__frame { width: min(100cqw, calc(100cqh * var(--scene-ratio, 2 / 1))); }
+  /* 2쪽: 그림이 한 쪽을 쓴다. 위 여백은 붙었을 때 머리띠와 그림 제목 사이다 */
+  html[data-scroll="pages"] .stage--paged > .stage__chart { min-height: var(--page-h); padding-top: var(--page-gap); }
+  /* 계기반은 두 쪽 내내 같은 자리에 붙어 있다. 조절하는 동안 장면(1쪽)도 그림(2쪽)도 곁에 있어야 한다.
+     한 쪽보다 길면 제 안에서 굴러간다. 아래 끝의 옅은 그림자가 '더 있다'는 표시다(끝까지 내리면 내용 뒤로 물러난다) */
+  html[data-scroll="pages"] .stage--paged:not(.stage--solo) > .stage__rail {
+    position: sticky; top: calc(var(--header-h) + 18px); align-self: start;
+    max-height: calc(var(--page-h) - 18px - var(--s-3)); overflow-y: auto; overscroll-behavior-y: auto;
+    scrollbar-width: thin; scrollbar-color: var(--line-3) transparent;
+    /* 세로로 굴리는 상자는 가로로 넘친 것(오른쪽 끝의 초점 테두리)도 자른다. 그만큼 안으로 들이고 밖으로 내민다 */
+    padding-right: 8px; margin-right: -8px;
+  }
+  html[data-scroll="pages"] .stage--paged:not(.stage--solo) > .stage__rail::after {
+    content: ""; position: sticky; bottom: 0; height: 22px; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--ink-1));
+  }
+  /* 몰입형(02): 계기반이 장면 아래에 눕는다. 1쪽 = 제목부 + 장면 + 계기반 + 캡션. 그림은 제 높이대로 두고 해보기가 뒤따른다 */
+  html[data-scroll="pages"] .stage--paged.stage--solo { grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+  html[data-scroll="pages"] .stage--paged.stage--solo::after { grid-row: 1 / 5; }
+  html[data-scroll="pages"] .stage--paged.stage--solo > .stage__chart { min-height: 0; }
+}
+
 /* ── 7. 조절 요소 ─────────────────────────────────────────────────── */
 .btn {
   display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--hit); padding: 0 14px;
@@ -1377,6 +1425,10 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
 /* 틀의 비율을 붙박지 않는다. 폭은 칸을 다 쓰고, 높이만 "남는 높이"에 맞춘다(곡선은 그 픽셀 크기로 다시 그린다) */
 .sp .scene__frame { aspect-ratio: auto; width: 100%; height: clamp(var(--scene-min-h), var(--scene-max-h), var(--sp-frame-max)); }
 .sp .scene { display: block; }
+/* 쪽 넘김: 1쪽의 남는 높이를 그대로 쓴다(뼈대는 비율을 지키는 그림을 가정한다. 이 그림은 비율이 없다) */
+@media (min-width: 1180px) and (min-height: 680px) {
+  html[data-scroll="pages"] .sp .stage--paged .scene__frame { width: 100%; height: min(100cqh, var(--sp-frame-max)); }
+}
 .sp-plot { position: absolute; inset: 0; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .sp-plot[data-mode="nap"] { cursor: col-resize; }
 .sp-plot > svg { position: absolute; inset: 0; }
@@ -1914,6 +1966,13 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
   .ms-pad { transition: none; }
 }
 
+/* ── 02 쪽 넘김 ── 이 장면은 운전석이 주인공이다. 낮은 화면에서 1쪽에 다 담으려고 운전석을 줄이면 도로가 엽서만 해진다.
+   그래서 하한을 높게 잡는다. 모자라는 화면에서는 1쪽이 화면보다 조금 길어지고(긴 쪽 안에서는 붙지 않고 굴러간다)
+   계기반의 아랫부분이 한 뼘 아래에 놓인다. 세로가 넉넉하면(대략 900 이상) 한 화면에 정확히 들어간다 */
+@media (min-width: 1180px) and (min-height: 680px) {
+  html[data-scroll="pages"] .ms { --scene-min-h: 380px; }
+}
+
 /* ══ 03 밤사이 뇌 청소 (am-) ═══════════════════════════════════════ */
 :root {
   /* 뇌 단면의 색표(낮음 → 높음). 뇌 단면 · 색 눈금 · 곡선 · 지도가 이 표 하나를 쓴다.
@@ -1953,6 +2012,10 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
    높이가 모자란 화면에서 틀을 좁힐 까닭이 없다. 높이의 상한은 뼈대가 계산한 값을 그대로 쓴다 */
 @media (min-width: 1180px) {
   .am-scene .scene__frame { width: 100%; max-height: var(--scene-max-h); }
+}
+/* 쪽 넘김: 같은 까닭으로 1쪽의 남는 높이를 다 쓴다. 상한은 뼈대의 식(100svh − reserve) 대신 칸의 높이다 */
+@media (min-width: 1180px) and (min-height: 680px) {
+  html[data-scroll="pages"] .am .stage--paged .scene__frame { aspect-ratio: auto; width: 100%; height: 100cqh; max-height: none; }
 }
 
 /* ── 장면의 판 ─────────────────────────────────────────── */
@@ -2331,7 +2394,8 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
 }
 
 /* ── 05 쪽 넘김(스크롤 스냅) ──────────────────────────────────────
-   넓고 충분히 높은 가로 화면에서만 켠다(html[data-scroll="pages"]). 한 쪽 = 한 화면에 함께 보여야 하는 것:
+   쪽 넘김의 약속(언제 켜는지, 해보기 · 수치 고지 · 바닥이 붙는 자리)은 뼈대의 "6-1. 쪽 넘김"에 있다. 여기는 05만의 쪽이다.
+   막이 셋이고 조절 띠가 바닥에 붙어 있어 .stage--paged를 쓰지 않는다. 한 쪽 = 한 화면에 함께 보여야 하는 것:
      1막(뇌파) → 2막의 하룻밤(그림 5-2 + 계기반) → 2막의 수면 단계(그림 5-3 + 재생) → 3막(기억 실험) → 해보기 → 수치 고지
    굴리다 손을 떼면 가장 가까운 쪽의 머리에 붙는다(mandatory). 반 쪽을 넘기지 못하면 제자리로 돌아오므로
    꽤 굴려야 다음 쪽으로 넘어간다. scroll-snap-stop은 튕겨 넘기는 손짓(터치 · 트랙패드의 관성)이 쪽을 건너뛰지 않게
@@ -2340,7 +2404,7 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
 @media (min-width: 1180px) and (min-height: 680px) {
   /* 아래 64px = 조절 띠의 높이(.al의 --al-dock-h와 같은 값. html은 .al의 변수를 물려받지 못해 따로 적는다).
      쪽보다 긴 칸(펼친 표)은 그 안에서 붙지 않고 굴러가는데, 띠에 가린 만큼을 빼 두어야 표의 끝줄이 띠 위로 올라온다 */
-  html[data-scroll="pages"] { scroll-snap-type: y mandatory; scroll-padding-top: var(--header-h); scroll-padding-bottom: 64px; }
+  html[data-scroll="pages"]:has(.al-dock) { scroll-padding-bottom: 64px; }
   .al {
     /* 한 쪽의 높이 = 화면에서 머리띠와 아래 조절 띠를 뺀 만큼. 띠가 따라오지 않는 3막도 같은 높이를 쓴다
        (쪽의 높이가 붙는 창보다 크면 그 쪽 안에서는 붙지 않는다. 띠가 있던 자리에는 다음 절과의 간격이 비친다).
@@ -2348,9 +2412,7 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
     --al-page: min(calc(100svh - var(--header-h) - var(--al-dock-h)), 54rem);
     --al-page-gap: var(--s-5);   /* 붙었을 때 머리띠와 그 쪽의 첫 줄 사이 */
   }
-  .al-stage-eeg, .al-stage-night, .al-stage-night > .stage__chart, .al-stage-study, .al > .tries, .al > .notes { scroll-snap-align: start; scroll-snap-stop: always; }
-  /* 맨 끝(이전 · 다음 장면, 푸터)은 쪽의 머리가 아니라 문서의 끝에 붙는다 */
-  html[data-scroll="pages"] .site-footer { scroll-snap-align: end; }
+  .al-stage-eeg, .al-stage-night, .al-stage-night > .stage__chart, .al-stage-study { scroll-snap-align: start; scroll-snap-stop: always; }
 
   /* 막 사이의 간격은 쪽 안으로 들인다(바깥 여백이면 붙었을 때 앞 쪽의 꼬리가 조절 띠 위로 비친다) */
   .al-acts > .al-stage-night, .al-acts + .al-stage-study { margin-top: 0; }

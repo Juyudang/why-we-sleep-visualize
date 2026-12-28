@@ -85,7 +85,9 @@
     zoomGap: 10,                          // '지금'의 판독과 확대 · 축소 단추 사이
     dayLabelMin: 46,                      // "n일차"가 서로 닿지 않는 최소 간격. 하루가 이보다 좁으면 하루씩 건너 적는다
   };
-  const daysLayout = { rowHeight: 24, barInset: 6, margin: { top: 34, right: 18, bottom: 30, left: 58 }, marginNarrow: { top: 34, right: 10, bottom: 30, left: 48 }, narrowBelow: 520, axisFrom: 12, meanLabelGap: 118, hitPx: 14, timeLabelWidth: 40 };
+  // rowMax · barMax: 쪽 넘김 화면에서 그림이 한 쪽을 채울 때 줄이 벌어질 수 있는 한도와 막대의 굵기 한도.
+  // 줄은 벌어져도 막대는 조금만 굵어진다(막대가 줄을 따라 굵어지면 길이보다 덩어리가 먼저 읽힌다)
+  const daysLayout = { rowHeight: 24, rowMax: 56, barInset: 6, barMax: 20, margin: { top: 34, right: 18, bottom: 30, left: 58 }, marginNarrow: { top: 34, right: 10, bottom: 30, left: 48 }, narrowBelow: 520, axisFrom: 12, meanLabelGap: 118, hitPx: 14, timeLabelWidth: 40 };
   const rulerLayout = { height: 52, inset: 8, track: 20, labelMin: 40 };
 
   // ══ 모델 ═════════════════════════════════════════════════════
@@ -376,6 +378,8 @@
   let scene = null;          // 마지막으로 그린 그림의 눈금(포인터 좌표 ↔ 시각)
   const pinSpots = new Map(); // 강제수면 id → 지우기 단추의 자리(그림을 그릴 때 정한다)
   let daysGeo = null;
+  let dayRow = daysLayout.rowHeight;     // 지금 그려진 줄의 높이와 막대의 안쪽 여백(쪽 넘김 화면에서는 본래 값보다 크다)
+  let dayInset = daysLayout.barInset;
 
   const ghost = WWS.ghost(ghostHoldMs, () => renderAll());
 
@@ -1083,10 +1087,13 @@
     const firstRow = sim.windows.some((item) => rowOf(item.start) < 1) ? 0 : 1;
     const lastRow = state.days;
     const rows = lastRow - firstRow + 1;
-    const fr = chart.frame(daysEl, { height: margin.top + rows * daysLayout.rowHeight + margin.bottom, margin });
+    const edge = margin.top + margin.bottom;
+    dayRow = Math.floor((WWS.pageFill(daysEl, edge + rows * daysLayout.rowHeight, edge + rows * daysLayout.rowMax) - edge) / rows);
+    dayInset = Math.max(daysLayout.barInset, Math.round((dayRow - daysLayout.barMax) / 2));
+    const fr = chart.frame(daysEl, { height: edge + rows * dayRow, margin });
     const { plot } = fr;
     const x = chart.scale(daysLayout.axisFrom, daysLayout.axisFrom + 24, plot.left, plot.right);
-    const rowTop = (row) => plot.top + (row - firstRow) * daysLayout.rowHeight;
+    const rowTop = (row) => plot.top + (row - firstRow) * dayRow;
 
     const back = fr.layer("sp-days-back");
     const nightFrom = night.from;
@@ -1095,7 +1102,7 @@
     for (let row = firstRow; row <= lastRow + 1; row += 1) {
       const y = rowTop(row);
       back.append(create("line", { class: row === lastRow + 1 ? "c-axis" : "c-grid", x1: plot.left, x2: plot.right, y1: y, y2: y }));
-      if (row <= lastRow) back.append(create("text", { class: "c-num", x: plot.left - 10, y: y + daysLayout.rowHeight / 2 + 4, "text-anchor": "end" }, row === 0 ? "첫 아침" : row + "일차"));
+      if (row <= lastRow) back.append(create("text", { class: "c-num", x: plot.left - 10, y: y + dayRow / 2 + 4, "text-anchor": "end" }, row === 0 ? "첫 아침" : row + "일차"));
     }
     [12, 18, 24, 30, 36].forEach((hour) => {
       const px = x(hour);
@@ -1137,7 +1144,7 @@
         if (row >= firstRow && row <= lastRow) {
           const left = x(axisHour(a + 1e-9));
           const right = b >= rowEnd - 1e-9 ? plot.right : x(axisHour(b));
-          const rect = create("rect", { class: "sp-bar" + (item.reason === "forced" ? " sp-bar--forced" : ""), x: left, y: rowTop(row) + daysLayout.barInset, width: Math.max(2, right - left), height: daysLayout.rowHeight - daysLayout.barInset * 2, rx: 2, "data-window": index });
+          const rect = create("rect", { class: "sp-bar" + (item.reason === "forced" ? " sp-bar--forced" : ""), x: left, y: rowTop(row) + dayInset, width: Math.max(2, right - left), height: dayRow - dayInset * 2, rx: 2, "data-window": index });
           bars.append(rect);
           pieces.push({ index, row, left, right, top: rowTop(row), node: rect });
         }
@@ -1148,7 +1155,7 @@
     const labelled = [pieces[0], pieces[pieces.length - 1]].filter((piece, at, list) => piece && list.indexOf(piece) === at);
     const timeLabels = [];
     const addTime = (px, row, top, anchor, text) => {
-      const node = create("text", { class: "c-num c-halo", x: px, y: top + daysLayout.rowHeight / 2 + 4, "text-anchor": anchor }, text);
+      const node = create("text", { class: "c-num c-halo", x: px, y: top + dayRow / 2 + 4, "text-anchor": anchor }, text);
       bars.append(node);
       // '지금' 점이 이 글자 위로 오면 글자를 잠깐 감춘다(placeDaysNow). 글자의 자리를 적어 둔다.
       timeLabels.push({ node, row, left: anchor === "end" ? px - daysLayout.timeLabelWidth : px, right: anchor === "end" ? px : px + daysLayout.timeLabelWidth });
@@ -1169,7 +1176,7 @@
     const row = clamp(rowOf(state.now + 1e-9), daysGeo.firstRow, daysGeo.lastRow);
     const visible = rowOf(state.now + 1e-9) >= daysGeo.firstRow && rowOf(state.now + 1e-9) <= daysGeo.lastRow;
     daysGeo.nowDot.setAttribute("cx", daysGeo.x(axisHour(state.now + 1e-9)).toFixed(1));
-    daysGeo.nowDot.setAttribute("cy", (daysGeo.rowTop(row) + daysLayout.rowHeight / 2).toFixed(1));
+    daysGeo.nowDot.setAttribute("cy", (daysGeo.rowTop(row) + dayRow / 2).toFixed(1));
     daysGeo.nowDot.style.display = visible ? "" : "none";
     const px = daysGeo.x(axisHour(state.now + 1e-9));
     daysGeo.timeLabels.forEach((label) => {
@@ -1199,7 +1206,7 @@
       daysEl.setAttribute("aria-valuenow", String(at + 1));
       daysEl.setAttribute("aria-valuetext", sentence(item, at));
       if (!piece) { daysTip.hide(); return; }
-      daysTip.show((piece.left + piece.right) / 2, piece.top + daysLayout.rowHeight + 4, dayClockText(item.start) + " → " + (item.open ? "기간 끝" : dayClockText(item.end)), [
+      daysTip.show((piece.left + piece.right) / 2, piece.top + dayRow + 4, dayClockText(item.start) + " → " + (item.open ? "기간 끝" : dayClockText(item.end)), [
         { key: "band", tone: "var(--moon)", name: "잔 시간", value: formatDuration(item.end - item.start) + (item.open ? " 넘게" : "") },
         { key: "dot", tone: "var(--text-3)", name: "종류", value: item.reason === "forced" ? "강제수면" : "저절로 든 잠", text: true },
         { key: "dot", tone: "var(--d-adenosine)", name: "깰 때 아데노신", value: item.open ? blank : percentText(item.residual) },
@@ -1214,7 +1221,7 @@
       const box = daysEl.getBoundingClientRect();
       const px = event.clientX - box.left;
       const py = event.clientY - box.top;
-      const hit = daysGeo.pieces.find((piece) => py >= piece.top && py < piece.top + daysLayout.rowHeight && px >= piece.left - daysLayout.hitPx && px <= piece.right + daysLayout.hitPx);
+      const hit = daysGeo.pieces.find((piece) => py >= piece.top && py < piece.top + dayRow && px >= piece.left - daysLayout.hitPx && px <= piece.right + daysLayout.hitPx);
       set(hit ? hit.index : null);
     });
     daysEl.addEventListener("pointerleave", (event) => { if (event.pointerType !== "touch" && document.activeElement !== daysEl) set(null); });
@@ -1515,6 +1522,7 @@
   let lastHeight = plotEl.clientHeight;
   observeWidth(plotEl, () => { renderTime(); });
   observeWidth(daysEl, () => drawDays());
+  WWS.onPageFill(daysEl, () => drawDays());
   observeWidth(rulerMapEl, () => drawRuler());
   // 세로만 바뀌어도(창 높이, 주소창) 그림의 높이가 달라진다. 폭 관찰만으로는 그때 다시 그리지 못한다.
   window.addEventListener("resize", () => {
