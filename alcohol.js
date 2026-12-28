@@ -120,6 +120,7 @@
     playSeconds: 16,       // 재생: 하룻밤(8시간)이 흐르는 초. 연출 값이다(옛 화면은 약 3.3초였다)
     scrubStep: 5 / 60,     // 방향키 한 칸 = 5분
     hypRowHeight: 27,
+    hypRowMax: 76,         // 쪽 넘김 화면에서 그래프가 한 쪽을 채울 때 줄 하나가 커질 수 있는 한도. 이보다 크면 단계 사이의 계단이 벽처럼 보인다
     nowGap: 64,            // '지금까지의 밤' 목록과 수면 단계 줄 이름 사이
     nowMinWidth: 230,      // 목록을 그림 곁에 둘 수 있는 가장 좁은 폭. 이보다 좁으면 재생 막대 밑으로 내린다
     nowMaxWidth: 280,
@@ -930,6 +931,21 @@
     { key: "n3", label: "N3", tone: "var(--stage-deep)", bar: true },
   ];
 
+  // 쪽 넘김이 켜진 넓은 화면에서는 그래프 칸이 한 쪽을 다 쓴다(styles.css의 "05 쪽 넘김"이 칸에 최소 높이를 준다).
+  // 그때는 남는 높이를 다섯 줄이 나눠 가져 그림이 쪽을 채운다. 최소 높이가 없으면(그 밖의 모든 화면) 본래 줄 높이다.
+  // 칸의 '지금 높이'가 아니라 CSS의 최소 높이로 셈하는 까닭: 지금 높이는 이 그림의 높이를 따라가므로, 그것으로 셈하면
+  // 한 번 커진 그림이 창을 줄여도 줄어들지 않는다.
+  function hypRowHeight(top) {
+    const cell = hypPlot.closest(".stage__chart");
+    const figure = hypPlot.closest("figure");
+    const style = cell ? window.getComputedStyle(cell) : null;
+    const pageHeight = style ? parseFloat(style.minHeight) : NaN;
+    if (!figure || !(pageHeight > 0)) return nightView.hypRowHeight;
+    const others = figure.offsetHeight - hypPlot.offsetHeight;   // 그림 말고 칸에 든 것(캡션 · 재생 막대 · 설명 · 범례)
+    const room = pageHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - others;
+    return clamp(Math.floor((room - top - 30) / hypRows.length), nightView.hypRowHeight, nightView.hypRowMax);
+  }
+
   function drawHyp() {
     const scene = nightLayout();
     const plotBox = hypPlot.getBoundingClientRect();
@@ -941,7 +957,7 @@
     const wide = plotBox.width >= nightView.compactWidth;
     // 주석("렘수면이 있었을 자리")이 앉을 줄을 그림 위에 한 줄 비운다. 줄 안에 얹으면 각성 줄의 선과 겹친다.
     const top = wide ? 30 : 16;
-    const rowHeight = nightView.hypRowHeight;
+    const rowHeight = hypRowHeight(top);
     const sceneLeft = scene.margin.left + (frameBox.left - plotBox.left);
     const sceneRight = scene.margin.right + (plotBox.right - frameBox.right);
     // 장면에서 '눕는다'(23시)가 놓인 가로 자리
@@ -1062,6 +1078,14 @@
     if (redrawQueued) return;
     redrawQueued = window.requestAnimationFrame(() => { redrawQueued = 0; drawNight(); drawHyp(); });
   };
+  // 표를 펼치거나 닫으면 그래프 칸에 남는 높이가 달라진다(hypRowHeight). 그림의 폭은 그대로라 아래 감시에는 걸리지 않는다.
+  // 누르는 순간(click)에도 예약해 두는 까닭: toggle은 표가 이미 한 번 그려진 뒤에 온다. 그 한 장면 동안 그래프 칸이
+  // 한 쪽보다 길어져, 쪽 넘김(스크롤 스냅)이 화면을 칸의 끝으로 밀어 버린다. click에서 예약하면 표와 그림이 같은 장면에 바뀐다.
+  const hypFold = hypPlot.closest("figure").querySelector("details");
+  if (hypFold) {
+    hypFold.addEventListener("toggle", redrawNight);
+    hypFold.querySelector("summary").addEventListener("click", redrawNight);
+  }
   if ("ResizeObserver" in window) {
     const watcher = new ResizeObserver(redrawNight);
     watcher.observe(nightFrame);

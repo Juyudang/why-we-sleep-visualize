@@ -2330,6 +2330,54 @@ svg .is-pointing { animation: pointing-svg 1.3s ease-out 2; }
   .al-eeg__tag { transition: none; }
 }
 
+/* ── 05 쪽 넘김(스크롤 스냅) ──────────────────────────────────────
+   넓고 충분히 높은 가로 화면에서만 켠다(html[data-scroll="pages"]). 한 쪽 = 한 화면에 함께 보여야 하는 것:
+     1막(뇌파) → 2막의 하룻밤(그림 5-2 + 계기반) → 2막의 수면 단계(그림 5-3 + 재생) → 3막(기억 실험) → 해보기 → 수치 고지
+   굴리다 손을 떼면 가장 가까운 쪽의 머리에 붙는다(mandatory). 반 쪽을 넘기지 못하면 제자리로 돌아오므로
+   꽤 굴려야 다음 쪽으로 넘어가고, 세게 굴려도 한 번에 한 쪽씩만 넘어간다(scroll-snap-stop).
+   좁거나 낮은 화면에서는 켜지 않는다. 한 쪽에 담을 것이 화면보다 길어서, 붙는 자리가 읽기를 방해한다. */
+@media (min-width: 1180px) and (min-height: 680px) {
+  /* 아래 64px = 조절 띠의 높이(.al의 --al-dock-h와 같은 값. html은 .al의 변수를 물려받지 못해 따로 적는다).
+     쪽보다 긴 칸(펼친 표)은 그 안에서 붙지 않고 굴러가는데, 띠에 가린 만큼을 빼 두어야 표의 끝줄이 띠 위로 올라온다 */
+  html[data-scroll="pages"] { scroll-snap-type: y mandatory; scroll-padding-top: var(--header-h); scroll-padding-bottom: 64px; }
+  .al {
+    /* 한 쪽의 높이 = 화면에서 머리띠와 아래 조절 띠를 뺀 만큼. 띠가 따라오지 않는 3막도 같은 높이를 쓴다
+       (쪽의 높이가 붙는 창보다 크면 그 쪽 안에서는 붙지 않는다. 띠가 있던 자리에는 다음 절과의 간격이 비친다).
+       아주 높은 창에서는 한도에서 멈춘다(그림이 끝없이 늘어나지 않게). 그때는 다음 쪽의 머리가 아래에 비친다 */
+    --al-page: min(calc(100svh - var(--header-h) - var(--al-dock-h)), 54rem);
+    --al-page-gap: var(--s-5);   /* 붙었을 때 머리띠와 그 쪽의 첫 줄 사이 */
+  }
+  .al-stage-eeg, .al-stage-night, .al-stage-night > .stage__chart, .al-stage-study, .al > .tries, .al > .notes { scroll-snap-align: start; scroll-snap-stop: always; }
+  /* 맨 끝(이전 · 다음 장면, 푸터)은 쪽의 머리가 아니라 문서의 끝에 붙는다 */
+  html[data-scroll="pages"] .site-footer { scroll-snap-align: end; }
+
+  /* 막 사이의 간격은 쪽 안으로 들인다(바깥 여백이면 붙었을 때 앞 쪽의 꼬리가 조절 띠 위로 비친다) */
+  .al-acts > .al-stage-night, .al-acts + .al-stage-study { margin-top: 0; }
+  .al-dock { margin-top: 0; }
+
+  /* 1막: 한 쪽을 꽉 채운다. 남는 높이는 장면(뇌파)이 가져간다. 그림은 alcohol.js가 틀의 크기대로 다시 그린다 */
+  .al-stage-eeg { min-height: var(--al-page); grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  /* 2막은 두 쪽이다. 위 세 줄(머리 · 장면 · 캡션)이 첫 쪽을, 그래프가 둘째 쪽을 채운다.
+     첫 쪽의 높이는 세 줄에 걸친 빈 칸(::before)이 잡는다. 막 전체에 '두 쪽'의 최소 높이를 주면
+     표를 펼쳐 둘째 쪽이 길어질 때 그만큼 장면이 줄어든다. 25px = 막의 위 안여백과 경계선.
+     그래프의 줄 높이는 alcohol.js가 그래프 칸의 최소 높이를 읽어 정한다(hypRowHeight) */
+  .al-stage-night { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .al-stage-night::before { content: ""; grid-column: 1; grid-row: 1 / 4; height: calc(var(--al-page) - var(--al-page-gap) - 1px); visibility: hidden; pointer-events: none; }
+  .al-stage-night > .stage__chart { min-height: var(--al-page); padding-top: var(--al-page-gap); }
+  /* 계기반은 2막의 두 쪽을 함께 따라간다. 수면 단계 그림을 보는 쪽에서도 '깬 횟수 · 렘수면'이 곁에 남는다.
+     붙는 자리 = 첫 쪽에서 본래 놓이던 자리(막의 위 안여백 + 레일의 위 여백 18px). 쪽을 넘겨도 제자리에 있는 것처럼 보인다 */
+  .al-stage-night > .stage__rail { position: sticky; top: calc(var(--header-h) + var(--al-page-gap) + 19px); align-self: start; }
+  .al-stage-eeg > .stage__view, .al-stage-night > .stage__view { align-self: stretch; display: flex; flex-direction: column; }
+  .al-stage-eeg .scene, .al-stage-night .scene { flex: 1 1 auto; min-height: var(--scene-min-h); }
+  .al-stage-eeg .scene__frame, .al-stage-night .scene__frame { align-self: stretch; aspect-ratio: auto; width: 100%; }
+  /* 3막: 남는 높이는 세 집단의 줄이 나눠 가진다. 줄이 너무 벌어지지 않게 31rem에서 멈추고,
+     그 뒤로 남는 높이는 캡션 아래에 빈다. 16rem = 막의 머리와 캡션이 차지하는 높이를 넉넉히 잡은 값 */
+  .al-stage-study { min-height: var(--al-page); grid-template-rows: auto minmax(min-content, min(31rem, calc(var(--al-page) - 16rem))) auto 1fr; }
+  .al-stage-study > .al-study__view { align-self: stretch; }
+  .al-stage-study .al-memory { height: 100%; grid-template-rows: auto minmax(0, 1fr); }
+  .al-stage-study .al-memory__rows { display: grid; grid-auto-rows: minmax(0, 1fr); }
+}
+
 /* ══ 06 밤에는 선선하게 (tp-) ══ */
 /* 열화상 색은 이 장면만의 언어다. 정거장의 온도(22 · 26 · 29.5 · 32 · 34 · 35.8 · 37.4도)는 temperature.js의 thermalStops에 있고,
    몸의 색과 눈금 막대가 둘 다 이 일곱 값에서 나온다. 한쪽만 고치면 눈금이 거짓말을 한다 */

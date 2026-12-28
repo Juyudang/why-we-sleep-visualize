@@ -483,7 +483,9 @@
     // 지금은 제자리에 있어도, 굴린 뒤에 화면 아래로 밀려나 붙게 될 띠라면 그 높이까지 비워 두고 다시 셈한다.
     const later = docks.filter((dock) => dock.stuck || (dock.floats && dock.rect.bottom - delta > global.innerHeight - 1));
     if (later.length > stuck.length) delta = plan(under(later));
-    if (delta) global.scrollBy({ top: delta, behavior });
+    // scrollBy가 아니라 scrollTo인 까닭: scrollBy는 '방향이 있는 굴림'이라, 쪽 넘김(scroll-snap-stop: always)을 켠 화면에서는
+    // 가는 길의 첫 쪽에 걸려 멈춘다(05). scrollTo는 닿을 자리만 말하므로 그 자리에서 가장 가까운 쪽에 붙는다.
+    if (delta) global.scrollTo({ top: global.scrollY + delta, behavior });
   }
 
   // 해보기 단추 하나를 묶는다. 순서가 약속이다: 상태를 바꾸고 → 달라진 곳을 짚고 → 안 보이면 굴린다.
