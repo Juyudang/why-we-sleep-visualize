@@ -1,145 +1,299 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Why We Sleep Visual Notes</title>
-    <link rel="stylesheet" href="../styles.css" />
-  </head>
-  <body>
-    <main class="app-shell">
-      <section class="topbar" aria-labelledby="page-title">
-        <div>
-          <p class="eyebrow">Visual Note 03</p>
-          <h1 id="page-title">밤사이 뇌 청소</h1>
-        </div>
-        <div class="chapter-pill">Chapter: Amyloid Clearance</div>
-      </section>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>밤사이 뇌 청소 — Visual Notes</title>
+  <meta name="description" content="자는 동안 뇌에 쌓인 아밀로이드가 어떻게 줄어드는지, 수면 단계마다 속도가 어떻게 달라지는지 봅니다.">
+  <meta name="theme-color" content="">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../styles.css?v=2">
+</head>
+<body class="page">
+  <a class="skip-link" href="#stage">본문으로 건너뛰기</a>
+  <header data-site-header></header>
 
-      <section class="visual-stage" aria-label="수면과 아밀로이드 시뮬레이터">
-        <div class="chart-header">
-          <div>
-            <h2>깨어 있으면 쌓이고, 자면 빠진다</h2>
-            <p>
-              아밀로이드는 <b>얼마나 치우느냐</b>만으로 정해지지 않습니다. 깨어 있는 동안에는 만들어지는 양도 함께 늘어납니다.
-              그래서 화면에는 생성과 제거를 나란히 두었습니다. 깊은 잠(N3)에서 생성이 줄고 제거가 늘어 두 값의 차이가 가장 커집니다.
-            </p>
-          </div>
-          <div class="legend" aria-label="그래프 범례">
-            <span><i class="swatch swatch-production"></i>생성</span>
-            <span><i class="swatch swatch-clearance"></i>제거</span>
-            <span><i class="swatch swatch-amyloid"></i>용해성 Aβ</span>
-            <span><i class="swatch swatch-plaque"></i>응집·침착</span>
-          </div>
-        </div>
+  <main class="scene-page am" id="am-root" data-span="single">
 
-        <div class="control-panel amyloid-controls" aria-label="시뮬레이션 조절">
-          <label>
-            <span>총 수면시간 <b id="sleepHoursValue"></b></span>
-            <input id="sleepHours" type="range" min="2" max="10" step="0.25" value="8" />
-          </label>
-          <label>
-            <span>수면 안정도 <b id="disruptionValue"></b></span>
-            <input id="disruption" type="range" min="0" max="3" step="1" value="0" />
-          </label>
-          <label>
-            <span>재생 속도 <b id="speedValue"></b></span>
-            <input id="speed" type="range" min="0.5" max="3" step="0.1" value="1" />
-          </label>
-          <label class="toggle-card">
-            <span>7일 반복 <b id="repeatValue"></b></span>
-            <input id="repeatDays" type="checkbox" />
-          </label>
-          <div class="sleep-controls">
-            <div class="drag-help">
-              재생을 누르면 왼쪽 뇌 단면의 색이 실시간으로 달아올랐다 식습니다. 파랑이 낮고 빨강·분홍이 높은 상태입니다.
-              <em>수면 안정도</em>를 올리면 총 수면시간은 그대로인데 깊은 잠(N3)만 잘려나갑니다.
-              오래 자도 N3가 없으면 Aβ가 잘 빠지지 않는 것을 A·C 패널에서 함께 확인할 수 있습니다.
-              그래프 위를 끌면 원하는 시각으로 바로 이동합니다.
-              <b id="statusValue"></b>
+    <section class="stage" id="stage" aria-label="수면과 아밀로이드 시뮬레이터">
+      <header class="masthead">
+        <div class="masthead__name">
+          <p class="masthead__meta"><span class="num" data-viz-number></span><span class="masthead__chapter" data-viz-chapter></span></p>
+          <h1 class="masthead__title">밤사이 뇌 청소</h1>
+        </div>
+        <div class="masthead__say">
+          <p class="masthead__lede">아밀로이드는 <b>얼마나 치우느냐</b>만으로 정해지지 않습니다. 깨어 있는 동안에는 만들어지는 양도 함께 늘어납니다. 그래서 화면에는 생성과 제거를 나란히 두었습니다.</p>
+          <p class="masthead__claim">깨어 있으면 쌓이고, 자면 빠진다. <b>핵심은 “오래 자면 된다”가 아닙니다.</b></p>
+        </div>
+      </header>
+
+      <!-- 장면: 밤의 뇌 단면이 주인공이다. 그 옆에 '지금' 한 줄과 시간축(수면 단계 띠 + 용해성 Aβ 곡선)이 선다 -->
+      <div class="stage__view">
+        <figure class="scene am-scene" id="am-scene" aria-labelledby="am-fig-scene">
+          <div class="scene__frame">
+            <div class="am-board">
+              <!-- 색 눈금: 뇌 단면과 같은 색표로 칠한다(am-scale__bar는 스크립트가 같은 표에서 그린다) -->
+              <div class="am-scale" aria-hidden="true">
+                <span class="am-scale__end">높음</span>
+                <span class="am-scale__track">
+                  <canvas class="am-scale__bar" id="am-scale-bar" width="1" height="256"></canvas>
+                  <span class="am-scale__mark am-scale__mark--base" id="am-mark-base"></span>
+                  <span class="am-scale__mark am-scale__mark--wake" id="am-mark-wake"><span>아침</span></span>
+                  <span class="am-scale__mark am-scale__mark--now" id="am-mark-now"><span>지금</span></span>
+                </span>
+                <span class="am-scale__end">낮음</span>
+              </div>
+
+              <div class="am-brain" id="am-brain-box">
+                <canvas class="am-brain__canvas" id="am-brain" role="img" aria-label="뇌 단면의 아밀로이드 축적 상태"></canvas>
+              </div>
+
+              <!-- '지금': 재생 헤드가 놓인 시각의 판독값. 작성자가 두었던 다섯 칸이 모두 여기에 있다 -->
+              <div class="am-now" id="am-now">
+                <p class="am-now__when"><span class="am-now__tag">지금</span><span class="am-now__day" data-out="now-day">다음 날</span><span class="am-now__clock num" data-out="now-clock">07:00</span></p>
+                <p class="am-now__what"><span class="am-now__stage" data-out="now-stage">각성</span><span class="am-dir" id="am-dir" data-dir="up"><span class="am-dir__glyph" aria-hidden="true"></span><span data-out="now-direction">쌓이는 중</span></span></p>
+                <dl class="am-now__list">
+                  <div class="am-now__abeta"><dt>용해성 Aβ</dt><dd class="num" data-out="now-amyloid">1.02</dd></div>
+                  <div class="am-now__more"><dt>응집·침착</dt><dd class="num" data-out="now-plaque">2.1</dd></div>
+                  <div class="am-now__more"><dt>여기까지 잔 깊은 잠(N3)</dt><dd data-out="now-deep">1시간 18분</dd></div>
+                </dl>
+                <div class="bars am-rates" role="group" aria-label="지금의 생성과 제거 (상대 속도)">
+                  <div class="bars__row" style="--tone: var(--d-heat)">
+                    <span class="bars__name">생성</span>
+                    <span class="bars__track" aria-hidden="true"><span class="bars__fill" data-bar="production"></span></span>
+                    <span class="bars__value"><span class="num" data-out="now-production">1.00</span></span>
+                  </div>
+                  <div class="bars__row" style="--tone: var(--d-clear)">
+                    <span class="bars__name">제거</span>
+                    <span class="bars__track" aria-hidden="true"><span class="bars__fill" data-bar="removal"></span></span>
+                    <span class="bars__value"><span class="num" data-out="now-removal">0.51</span></span>
+                  </div>
+                  <!-- 제거가 생성을 앞서는 만큼 뇌척수액의 흐름이 뇌 단면 위에 보인다. 그 세기를 낱말로도 적는다 -->
+                  <p class="am-flow" id="am-flow" data-flow="none"><span class="am-flow__name">뇌척수액 흐름</span><span class="am-flow__word" data-out="flow-word">거의 없음</span></p>
+                </div>
+              </div>
+
+              <!-- 넓은 화면의 시간축. 이 축이 곧 문지르기다 -->
+              <div class="chart__plot am-axis am-axis--in" id="am-axis-in" aria-label="시간축. 끌거나 방향키로 시각을 옮깁니다" aria-describedby="am-axis-help"></div>
             </div>
-            <div class="button-row">
-              <button id="playToggle" type="button">재생</button>
-              <button id="restart" type="button">처음부터</button>
+          </div>
+
+        </figure>
+
+        <!-- 좁은 화면에서 장면에 붙어 다니는 결과 줄 -->
+        <dl class="strip">
+          <div><dt data-out="main-label">아침에 남은 용해성 Aβ</dt><dd><span class="num" data-out="main">1.02</span><small class="strip__note" data-out="main-diff-short">기준과 같음</small></dd><dd class="delta" data-delta="main" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></dd></div>
+          <div><dt data-out="side-label">밤새 잔 깊은 잠(N3)</dt><dd><span class="num" data-out="side">1시간 18분</span></dd><dd class="delta" data-delta="side" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></dd></div>
+          <div><dt data-out="third-label">아침까지 응집·침착</dt><dd><span class="num" data-out="third">2.1</span></dd><dd class="delta" data-delta="third" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></dd></div>
+        </dl>
+      </div>
+
+      <!-- 시간축(좁은 화면) · 재생 · 도판 캡션 · 지름길 -->
+      <div class="stage__actions">
+        <div class="am-play">
+          <div class="chart__plot am-axis am-axis--below" id="am-axis-below" aria-label="시간축. 끌거나 방향키로 시각을 옮깁니다" aria-describedby="am-axis-help"></div>
+          <p class="visually-hidden" id="am-axis-help">좌우 방향키로 한 칸씩, Shift와 함께 누르면 네 칸씩 시각을 옮깁니다. 하룻밤에서는 한 칸이 15분, 7일에서는 1시간입니다. Home과 End는 양 끝입니다. 같은 값이 아래 “표로 보기”에도 있습니다.</p>
+          <div class="transport" id="am-transport">
+            <button class="transport__play" type="button" data-play><span class="transport__icon" aria-hidden="true"></span><span data-play-word>재생</span></button>
+            <input class="transport__scrub" type="range" data-scrub aria-label="시각">
+            <span class="transport__time" data-time aria-hidden="true"></span>
+            <div class="seg" role="radiogroup" aria-label="재생 속도" data-rate>
+              <label><input type="radio" name="am-rate" value="0.5"><span>0.5배</span></label>
+              <label><input type="radio" name="am-rate" value="1" checked><span>1배</span></label>
+              <label><input type="radio" name="am-rate" value="3"><span>3배</span></label>
+            </div>
+          </div>
+          <!-- 좁은 화면에서는 장면 안에 두 칸이 들어가지 않는다. 같은 값을 재생 막대 아래에 적는다 -->
+          <dl class="statline am-nowline">
+            <div><dt>응집·침착</dt><dd class="num" data-out="now-plaque">2.1</dd></div>
+            <div><dt>여기까지 잔 깊은 잠(N3)</dt><dd data-out="now-deep">1시간 18분</dd></div>
+            <div class="am-nowline__flow"><dt>뇌척수액 흐름</dt><dd data-out="flow-word">거의 없음</dd></div>
+          </dl>
+        </div>
+
+        <div class="am-caption">
+          <p class="figcap" id="am-fig-scene"><span class="figcap__no" data-fig></span><span class="figcap__name">밤의 뇌</span><span class="figcap__note">파랑이 낮고 빨강·분홍이 높은 상태입니다.</span><span class="badge">개념 모델</span></p>
+          <ul class="legend" aria-label="그림 읽는 법">
+            <li><span class="key am-key am-key--scale"></span>용해성 Aβ <span class="am-legend__quiet">선의 색 = 뇌 단면의 색</span></li>
+            <li><span class="key am-key am-key--threshold"></span>이 위에 머무는 시간만큼 응집이 진행된다</li>
+            <li><span class="key am-key am-key--csf"></span>뇌척수액이 씻어내는 흐름</li>
+            <li id="am-legend-base" hidden><span class="key key--ref"></span>정상으로 8시간</li>
+            <li id="am-legend-ghost" hidden><span class="key key--ghost"></span>바꾸기 직전</li>
+          </ul>
+        </div>
+
+        <h2 class="stage__invite" id="am-invite">다른 밤을 골라 아침의 색을 견주어 봅니다</h2>
+        <div class="chips" role="group" aria-labelledby="am-invite">
+          <button class="chip" type="button" data-preset="restless" aria-pressed="false">뒤척인 8시간</button>
+          <button class="chip" type="button" data-preset="shortDeep" aria-pressed="false">깊이 잔 4시간</button>
+          <button class="chip" type="button" data-preset="nap" aria-pressed="false">두 시간 쪽잠</button>
+          <button class="chip chip--reset" type="button" data-preset="reset">기본값으로</button>
+        </div>
+      </div>
+
+      <!-- 계기반 -->
+      <div class="stage__rail" aria-label="시뮬레이션 조절">
+        <div class="status" id="am-status" role="status" aria-live="polite">
+          <p class="status__main" data-status="main"></p>
+          <p class="status__hint" data-status="hint"></p>
+        </div>
+
+        <div class="readouts am-readouts" data-wide-only>
+          <div class="readout" id="am-read-main">
+            <span class="readout__label" data-out="main-label">아침에 남은 용해성 Aβ</span>
+            <span class="readout__value"><span class="num" data-out="main">1.02</span><span class="am-swatch" id="am-swatch" aria-hidden="true"></span></span>
+            <span class="meter" id="am-meter-main" aria-hidden="true"><span class="meter__fill"></span><span class="am-meter__base"></span><span class="meter__prev"></span></span>
+            <span class="readout__note am-base"><span data-out="main-base">정상으로 8시간 잔 아침 1.02</span><b data-out="main-diff">같음</b></span>
+            <span class="delta" data-delta="main" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></span>
+          </div>
+          <div class="am-readouts__col">
+            <div class="readout" id="am-read-side">
+              <span class="readout__label" data-out="side-label">밤새 잔 깊은 잠(N3)</span>
+              <span class="readout__value readout__value--mid"><span class="num" data-out="side">1시간 18분</span></span>
+              <span class="delta" data-delta="side" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></span>
+            </div>
+            <div class="readout" id="am-read-third">
+              <span class="readout__label" data-out="third-label">아침까지 응집·침착</span>
+              <span class="readout__value readout__value--mid"><span class="num" data-out="third">2.1</span></span>
+              <span class="delta" data-delta="third" aria-hidden="true"><span class="delta__diff"></span><span class="delta__was"></span></span>
+            </div>
+          </div>
+          <p class="readouts__note" data-out="readouts-note">아침은 시계의 07:00이 아니라 깬 때입니다. 취침은 23:00으로 고정했습니다.</p>
+        </div>
+
+        <div class="am-controls" data-side="left">
+          <h2 class="rail-title"><b data-out="night-word">오늘 밤</b> <span data-out="night-span">23:00 취침 · 07:00 기상</span></h2>
+          <div class="slider">
+            <label for="am-sleep"><span class="slider__name">총 수면시간</span><span class="slider__value" aria-hidden="true">8시간</span></label>
+            <input type="range" id="am-sleep" min="2" max="10" step="0.25" value="8">
+          </div>
+          <div class="field">
+            <span class="field__name" id="am-disruption-name">수면 교란</span>
+            <div class="seg" role="radiogroup" aria-labelledby="am-disruption-name" id="am-disruption">
+              <label><input type="radio" name="am-disruption" value="0" checked><span>정상</span></label>
+              <label><input type="radio" name="am-disruption" value="1"><span>1단계</span></label>
+              <label><input type="radio" name="am-disruption" value="2"><span>2단계</span></label>
+              <label><input type="radio" name="am-disruption" value="3"><span>3단계</span></label>
+            </div>
+          </div>
+          <div class="field">
+            <span class="field__name" id="am-span-name">기간</span>
+            <div class="seg" role="radiogroup" aria-labelledby="am-span-name" id="am-span">
+              <label><input type="radio" name="am-span" value="1" checked><span>하룻밤</span></label>
+              <label><input type="radio" name="am-span" value="7"><span>7일</span></label>
             </div>
           </div>
         </div>
 
-        <div class="amyloid-stage">
-          <div class="brain-frame">
-            <canvas id="brainCanvas" width="520" height="650" role="img" aria-label="뇌 단면의 아밀로이드 축적 상태"></canvas>
-            <div class="pet-scale" aria-hidden="true">
-              <span>낮음</span>
-              <i></i>
-              <span>높음</span>
-            </div>
-            <dl class="brain-readout">
-              <div>
-                <dt>시각</dt>
-                <dd id="clockValue">—</dd>
-              </div>
-              <div>
-                <dt>수면 단계</dt>
-                <dd id="stageValue">—</dd>
-              </div>
-              <div>
-                <dt>용해성 Aβ</dt>
-                <dd id="amyloidValue">—</dd>
-              </div>
-              <div>
-                <dt>응집·침착</dt>
-                <dd id="plaqueValue">—</dd>
-              </div>
-              <div class="brain-readout-wide">
-                <dt>여기까지 잔 깊은 잠(N3)</dt>
-                <dd id="deepSleepValue">—</dd>
-              </div>
-            </dl>
-          </div>
-
-          <div class="chart-frame">
-            <svg id="amyloidChart" role="img" aria-label="수면 단계, 생성과 제거, 아밀로이드 농도 그래프"></svg>
-          </div>
+        <!-- 밤의 구성: 교란은 깊은 잠만 지우는 것이 아니라 밤 전체를 얕게 만든다는 것을 다섯 줄로 보인다 -->
+        <div class="am-mix" data-side="right">
+          <h2 class="rail-title"><b data-out="mix-word">이 밤의 구성</b> <span data-out="mix-note">잠자리 8시간</span></h2>
+          <ul class="bars am-mix__list" id="am-mix" aria-label="수면 단계별로 보낸 시간">
+            <li class="bars__row" style="--tone: var(--stage-deep)"><span class="bars__name">깊은 잠(N3)</span><span class="bars__track" aria-hidden="true"><span class="bars__fill" data-bar="mix-n3"></span><span class="bars__prev" data-prev="mix-n3"></span></span><span class="bars__value"><span class="num" data-out="mix-n3"></span></span></li>
+            <li class="bars__row" style="--tone: var(--text-2)"><span class="bars__name">N2</span><span class="bars__track" aria-hidden="true"><span class="bars__fill" data-bar="mix-n2"></span><span class="bars__prev" data-prev="mix-n2"></span></span><span class="bars__value"><span class="num" data-out="mix-n2"></span></span></li>
+            <li class="bars__row" style="--tone: var(--stage-rem)"><span class="bars__name">렘수면</span><span class="bars__track" aria-hidden="true"><span class="bars__fill" data-bar="mix-rem"></span><span class="bars__prev" data-prev="mix-rem"></span></span><span class="bars__value"><span class="num" data-out="mix-rem"></span></span></li>
+            <li class="bars__row" style="--tone: var(--text-3)"><span class="bars__name">얕은 잠(N1)</span><span class="bars__track" aria-hidden="true"><span class="bars__fill" data-bar="mix-n1"></span><span class="bars__prev" data-prev="mix-n1"></span></span><span class="bars__value"><span class="num" data-out="mix-n1"></span></span></li>
+            <li class="bars__row" style="--tone: var(--stage-wake)"><span class="bars__name">중간에 깸</span><span class="bars__track" aria-hidden="true"><span class="bars__fill" data-bar="mix-wake"></span><span class="bars__prev" data-prev="mix-wake"></span></span><span class="bars__value"><span class="num" data-out="mix-wake"></span></span></li>
+          </ul>
+          <p class="caption">수면 교란을 올리면 총 수면시간(잠자리에 있는 시간)은 그대로인데 밤 전체가 얕아지고 깊은 잠(N3)이 잘려나갑니다.</p>
         </div>
 
-        <p class="model-note">
-          기존 수면–아밀로이드 연구의 경향을 기반으로 한 개념 모델입니다.
-          단계별 수치는 실제 사람에서 측정된 Aβ 제거율이 아니라 시각화를 위한 상대적 가정값입니다.
-          <span>참고: Xie et al., <i>Science</i> 2013 / Ju et al., <i>Brain</i> 2017 / Lucey et al., <i>Ann Neurol</i> 2018</span>
-        </p>
-      </section>
+        <!-- 지도: 슬라이더가 낼 수 있는 모든 밤의 아침을 같은 색표로 한눈에 -->
+        <figure class="am-map" data-side="right" aria-labelledby="am-fig-map">
+          <figcaption class="figcap" id="am-fig-map"><span class="figcap__no" data-fig></span><span class="figcap__name" data-out="map-name">길이와 깊이</span><span class="badge">개념 모델</span><span class="figcap__note" data-out="map-note">칸의 색 = 그 밤을 지난 아침의 뇌. 칸을 누르면 그 밤으로 바뀝니다.</span></figcaption>
+          <div class="chart__plot am-map__plot" id="am-map" role="img" aria-label="총 수면시간과 수면 교란에 따른 아침의 색 지도"></div>
+          <details class="fold">
+            <summary>표로 보기</summary>
+            <div class="fold__body"><table class="datatable" id="am-map-table"></table></div>
+          </details>
+        </figure>
+      </div>
 
-      <section class="insight-grid" aria-label="핵심 설명">
-        <article>
-          <span class="metric">01</span>
-          <h3>생성과 제거는 따로 움직인다</h3>
-          <p>
-            밤을 새우면 Aβ가 느는 이유를 "청소를 못 해서"로만 설명하면 부정확합니다.
-            깨어 있는 동안 생성이 늘어나는 몫도 함께 큽니다. 두 번째 패널의 주황 선과 청록 선의 간격이 그 몫입니다.
-          </p>
-        </article>
-        <article>
-          <span class="metric">02</span>
-          <h3>깊은 잠이 가장 유리하다</h3>
-          <p>
-            제거에 유리한 정도는 N3 &gt; N2 &gt; N1·REM &gt; 각성 순으로 봅니다.
-            밤 초반에 N3가 몰려 있어 Aβ가 가장 가파르게 떨어지고, REM이 길어지는 후반에는 기울기가 완만해집니다.
-          </p>
-        </article>
-        <article>
-          <span class="metric">03</span>
-          <h3>길이보다 깊이</h3>
-          <p>
-            수면 안정도를 올리면 총 수면시간은 그대로인데 N3만 잘려나갑니다.
-            8시간을 자도 교란 3단계면 깊은 잠이 거의 없어 Aβ가 잘 빠지지 않습니다.
-            낮에 오르는 것은 용해성 Aβ 농도이지 플라크 자체가 아니며, D 패널의 누적분만 되돌아가지 않습니다.
-          </p>
-        </article>
-      </section>
-    </main>
+      <!-- 아래 그림: 하룻밤이면 생성과 제거, 7일이면 밤마다의 깊은 잠 -->
+      <div class="stage__chart">
+        <figure class="chart" aria-labelledby="am-fig-chart">
+          <div class="chart__head">
+            <figcaption class="figcap" id="am-fig-chart"><span class="figcap__no" data-fig></span><span class="figcap__name" data-out="chart-name">생성과 제거</span><span class="figcap__note" data-out="chart-note">상대 속도 · 각성의 생성을 1로</span><span class="badge">개념 모델</span></figcaption>
+          </div>
+          <p class="caption am-chart__say" data-out="chart-say">깊은 잠(N3)에서 생성이 줄고 제거가 늘어 두 값의 차이가 가장 커집니다.</p>
+          <div class="chart__plot am-axis am-axis--low" id="am-chart" aria-label="생성과 제거 그래프. 끌거나 방향키로 시각을 옮깁니다" aria-describedby="am-axis-help"></div>
+          <div class="chart__foot">
+            <ul class="legend" aria-label="그래프 범례" id="am-chart-legend">
+              <li data-for="single"><span class="key key--line" style="--tone: var(--d-heat)"></span>생성</li>
+              <li data-for="single"><span class="key key--line" style="--tone: var(--d-clear)"></span>제거</li>
+              <li data-for="single"><span class="key key--band" style="--tone: var(--stage-deep)"></span>깊은 잠(N3)</li>
+              <li data-for="week"><span class="key key--band" style="--tone: var(--stage-deep)"></span>그날 밤 깊은 잠(N3)</li>
+              <li data-for="week"><span class="key key--ref"></span>정상으로 8시간</li>
+            </ul>
+            <details class="fold">
+              <summary>표로 보기</summary>
+              <div class="fold__body"><table class="datatable" id="am-table"></table></div>
+            </details>
+          </div>
+        </figure>
+      </div>
+    </section>
 
-    <script src="../nav.js"></script>
-    <script src="../shared.js"></script>
-    <script src="../amyloid.js"></script>
-  </body>
+    <!-- 해보기 · 알게 되는 것 -->
+    <section class="tries" aria-labelledby="am-tries-title">
+      <h2 class="section-title" id="am-tries-title">해보기 · 알게 되는 것</h2>
+      <ol class="tries__list">
+        <li class="try">
+          <h3 class="try__title">생성과 제거는 따로 움직인다</h3>
+          <p class="try__text">밤을 새우면 Aβ가 느는 이유를 “청소를 못 해서”로만 설명하면 부정확합니다. 깨어 있는 동안 생성이 늘어나는 몫도 함께 큽니다. 생성과 제거 그림에서 주황 선과 청록 선의 간격이 그 몫입니다.</p>
+          <button class="btn try__btn" type="button" data-try="gap"><span class="try__do">해보기</span><span>첫 깊은 잠으로 가서 두 선의 간격 보기</span></button>
+        </li>
+        <li class="try">
+          <h3 class="try__title">깊은 잠이 가장 유리하다</h3>
+          <p class="try__text">제거에 유리한 정도는 N3 &gt; N2 &gt; N1·렘수면 &gt; 각성 순으로 봅니다. 밤 초반에 N3가 몰려 있어 Aβ가 가장 가파르게 떨어지고, 렘수면이 길어지는 후반에는 기울기가 완만해집니다.</p>
+          <button class="btn try__btn" type="button" data-try="night"><span class="try__do">해보기</span><span>취침부터 밤을 재생하기</span></button>
+        </li>
+        <li class="try">
+          <h3 class="try__title">길이보다 깊이</h3>
+          <p class="try__text">수면 교란을 올리면 총 수면시간(잠자리에 있는 시간)은 그대로인데 밤 전체가 얕아지고 N3가 잘려나갑니다. 8시간을 자도 교란 3단계면 깊은 잠이 거의 없어 Aβ가 잘 빠지지 않습니다.</p>
+          <button class="btn try__btn" type="button" data-try="depth"><span class="try__do">해보기</span><span>8시간 · 교란 3단계의 아침 보기</span></button>
+        </li>
+        <li class="try">
+          <h3 class="try__title">응집·침착은 줄어들지 않는다</h3>
+          <p class="try__text">낮에 오르는 것은 용해성 Aβ 농도이지 플라크 자체가 아니며, 응집·침착의 누적분만 되돌아가지 않습니다. 하룻밤으로는 거의 움직이지 않고, 같은 밤이 며칠 되풀이될 때 차이가 벌어집니다.</p>
+          <button class="btn try__btn" type="button" data-try="week"><span class="try__do">해보기</span><span>교란 3단계의 밤을 7일 되풀이하기</span></button>
+        </li>
+      </ol>
+    </section>
+
+    <section class="notes" aria-labelledby="am-notes-title">
+      <h2 class="section-title" id="am-notes-title">이 화면의 수치에 대하여</h2>
+      <div class="notes__grid" aria-label="핵심 설명">
+        <div class="notes__item">
+          <h3><span class="badge">개념 모델</span></h3>
+          <p>기존 수면–아밀로이드 연구의 경향을 기반으로 한 개념 모델입니다. 단계별 수치는 실제 사람에서 측정된 Aβ 제거율이 아니라 시각화를 위한 상대적 가정값입니다.</p>
+        </div>
+        <div class="notes__item">
+          <h3><span class="badge">그림 읽는 법</span></h3>
+          <p>뇌 단면은 실제 영상이 아니라 그린 그림입니다. 색은 용해성 Aβ에 응집·침착을 더한 수준이고, 색 눈금과 곡선과 지도가 같은 색표를 씁니다. 잘 잔 밤에도 쌓임이 멈추는 것은 아니며, 덜 쌓일 뿐입니다.</p>
+        </div>
+        <div class="notes__item notes__item--wide">
+          <h3><span class="badge badge--ref">참고</span></h3>
+          <ul class="sources">
+            <li>Xie et al., <i>Science</i> 2013</li>
+            <li>Ju et al., <i>Brain</i> 2017</li>
+            <li>Lucey et al., <i>Ann Neurol</i> 2018</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <nav data-pager></nav>
+  </main>
+
+  <footer data-site-footer></footer>
+
+  <!-- 공용 파일 셋의 ?v= 는 호환이 깨지게 고칠 때 함께 올린다(옛 캐시가 새 HTML과 섞이지 않게). shared.js의 version과 같은 수다 -->
+  <script src="../nav.js?v=2"></script>
+  <script src="../shared.js?v=2"></script>
+  <script src="../amyloid.js?v=2"></script>
+</body>
 </html>
